@@ -109,6 +109,7 @@ MAPS = [
             # and round its other side: from the path below, past the lamp and over the grass to the
             # left of its garden fence, along its front to the door
             ((860, 1850, 90, 50), None), ((900, 1800, 180, 60), None), ((1000, 1740, 90, 70), None), ((1080, 1738, 100, 32), None),
+            ((1320, 2680, 76, 72), None),       # the road off the bottom right, to the church
         ],
         'exclude': [
             # the houses, the cafe, the restaurant (their walls share the paths' colour) and the fountain

@@ -16,7 +16,8 @@ import { eveningTown, atGuitarist } from './townEvening.js';
 // round a square with a fountain, a cafe and a restaurant, the paths
 // winding between them. Boer Johan comes in by the road at the top right,
 // between the fields, and that's the way back to the crossroads. Open from
-// Wednesday afternoon, once the farm work's done (RoadScene). Folk at the
+// Wednesday afternoon, once the farm work's done (RoadScene). The road off
+// the bottom right goes to the village church (ChurchScene). Folk at the
 // restaurant and the cafe, a neighbour checking her mail, pigeons and cats
 // liven it up (src/townLife.js). Tapping the fountain (dry: it's stopped
 // working), he walks up to it, looks it over and wonders where its water
@@ -51,6 +52,7 @@ export default class TownScene extends MapScene {
     };
     this.exits = {
       crossroads: { side: 'right', near: 120, to: 'Road', data: { from: 'town' } },
+      church: { side: 'bottom', near: 1358, to: 'Church', data: { from: 'town' } }, // (the road off the bottom right)
     };
   }
 
@@ -60,8 +62,9 @@ export default class TownScene extends MapScene {
   }
 
   // `at`: where he is, when redrawn for a new screen size.
-  create({ at } = {}) {
-    this.place(at, at ? null : 'crossroads');
+  // `from`: the road he comes in by (the crossroads', unless back from the church).
+  create({ at, from = 'crossroads' } = {}) {
+    this.place(at, at ? null : from);
     animateTown(this); // people, pigeons and cats (src/townLife.js)
     this.guitarist = null;
     if (isEvening()) eveningTown(this); // its lamps lit, and a guitarist (src/townEvening.js)

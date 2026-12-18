@@ -931,6 +931,69 @@ function wineTable(ctx, x, y) {
   obj(ctx, x + 9, y - 6, 4, 9, r => { r(1, 0, 2, 3, '#2a4a2a'); r(0, 3, 4, 6, '#3a1a2a'); r(0, 5, 4, 2, C.linen); });
 }
 
+// ── The village church ───────────────────────────────────────────────────
+
+// A tall stained-glass window in a stone arch: blue, red, gold and green
+// panes in lead, a lighter glow at its middle. 16×30.
+function stainedGlass(ctx, x, y, seed) {
+  const R = rng(seed);
+  const panes = ['#3a5ab8', '#c83a4a', '#e8b83a', '#3a9a5a', '#6a4ab0', '#4a8ad0'];
+  obj(ctx, x, y, 16, 30, (r) => {
+    r(0, 6, 16, 24, '#b8a888'); r(2, 2, 12, 4, '#b8a888'); r(4, 0, 8, 2, '#b8a888'); // the stone round it
+    for (let py = 3; py < 28; py += 3) {
+      for (let px = 2; px < 14; px += 3) {
+        if (py < 6 && (px < 4 || px > 10)) continue;
+        r(px, py, 3, 3, '#2e2a30');
+        r(px, py, 2, 2, panes[Math.floor(R() * panes.length)]);
+      }
+    }
+    r(7, 10, 2, 12, '#f8e8a0'); r(5, 14, 6, 2, '#f8e8a0'); // a cross of light at its heart
+  });
+}
+
+// A pew: a long wooden bench with a back, seen from behind and above. w×10.
+function pew(ctx, x, y, w) {
+  drop(ctx, x, y, w, 10);
+  obj(ctx, x, y, w, 10, (r) => {
+    r(0, 0, w, 3, C.woodDk); r(0, 0, w, 1, C.wood);     // its back
+    r(0, 3, w, 5, C.wood); r(0, 3, w, 1, C.woodLt);     // the seat
+    r(0, 0, 2, 10, C.woodDkr); r(w - 2, 0, 2, 10, C.woodDkr); // its ends
+    r(0, 8, w, 2, C.woodDeep);
+  });
+}
+
+// The altar: a stone table under a white cloth with a gold edge, candlesticks
+// on it. 34×16.
+function altar(ctx, x, y) {
+  drop(ctx, x, y, 34, 16);
+  obj(ctx, x, y, 34, 16, (r) => {
+    r(0, 0, 34, 16, C.stone); r(0, 0, 34, 1, C.stoneHi); r(30, 1, 4, 15, C.stoneDk);
+    r(1, 0, 32, 9, C.white); r(1, 8, 32, 1, C.linenDk);
+    for (let i = 2; i < 32; i += 2) r(i, 9, 1, 1, C.strawHi);
+    r(15, 2, 4, 5, C.strawHi); r(16, 1, 2, 7, C.strawDk); // a gilt cross on it
+  });
+  [x + 4, x + 27].forEach(cx => obj(ctx, cx, y - 6, 3, 7, (r) => { r(1, 0, 1, 3, C.linen); r(0, 3, 3, 4, C.strawDk); r(1, 3, 1, 4, C.strawHi); }));
+}
+
+// The pulpit, up on its wooden post. 16×22.
+function pulpit(ctx, x, y) {
+  drop(ctx, x + 4, y + 18, 8, 4);
+  obj(ctx, x + 6, y + 12, 4, 10, r => { r(0, 0, 4, 10, C.woodDk); r(0, 0, 1, 10, C.wood); });
+  obj(ctx, x, y, 16, 12, (r) => {
+    r(0, 0, 16, 12, C.wood); r(0, 0, 16, 2, C.woodLt); r(0, 10, 16, 2, C.woodDk);
+    r(3, 3, 4, 6, C.woodDk); r(9, 3, 4, 6, C.woodDk);
+  });
+}
+
+// A rack of little candles in red glasses, by the door. 20×12.
+function votives(ctx, x, y) {
+  drop(ctx, x, y, 20, 12);
+  obj(ctx, x, y, 20, 12, (r) => {
+    r(0, 4, 20, 8, C.metalDk); r(0, 4, 20, 1, C.metal);
+    for (let i = 0; i < 5; i++) { r(1 + i * 4, 1, 3, 3, '#a83a3a'); r(1 + i * 4, 5 + (i % 2) * 2, 3, 2, '#a83a3a'); }
+  });
+}
+
 // ── Rooms ─────────────────────────────────────────────────────────────────
 
 const OAK = { base: '#b07a48', hi: '#c88f5a', seam: '#5a3418', grain: '#9a6a3c' };
@@ -1325,6 +1388,87 @@ export const ROOMS = {
       wineTable(ctx, 56, 82);
       surfboard(ctx, 127, 40);
       plant(ctx, 122, 116);
+    },
+  },
+
+  // The village church inside (src/churchInside.js): a stone floor, a red
+  // carpet up the aisle between the pews to the altar on its step, three tall
+  // stained-glass windows behind it throwing their colours on the floor, the
+  // pulpit, and a rack of candles to light by the door. Out of the door is
+  // back to the square, at the foot of the steps.
+  church: {
+    w: 160, h: 200, wallH: 50,
+    name: { af: 'Die kerk', en: 'The church' },
+    door: { x: 66, w: 28 },
+    exit: { to: 'Church', data: { at: { x: 705, y: 1341 } } },
+    spots: {
+      altar: { area: { x: 56, y: 40, w: 48, h: 34 }, stand: { x: 80, y: 82 } },
+      glass: { area: { x: 10, y: 4, w: 140, h: 40 }, stand: { x: 80, y: 82 } },
+      pews: { area: { x: 12, y: 96, w: 136, h: 70 }, stand: { x: 80, y: 128 } },
+      votives: { area: { x: 120, y: 166, w: 28, h: 18 }, stand: { x: 112, y: 180 } },
+      pulpit: { area: { x: 14, y: 52, w: 22, h: 30 }, stand: { x: 40, y: 84 } },
+    },
+    // seats in the pews (where he sits, facing the altar)
+    seats: [{ x: 40, y: 116 }, { x: 120, y: 116 }, { x: 40, y: 144 }, { x: 120, y: 144 }],
+    candles: [{ x: 61, y: 51 }, { x: 84, y: 51 }],    // the altar's, flickering
+    votive: { x: 122, y: 168 },                        // the rack's first glass (each 4 px on)
+    solid: [
+      { x: 52, y: 52, w: 56, h: 20 },   // the altar on its step
+      { x: 16, y: 62, w: 18, h: 20 },   // the pulpit
+      { x: 12, y: 100, w: 54, h: 66 },  // the pews, left of the aisle
+      { x: 94, y: 100, w: 54, h: 66 },  // and right of it
+      { x: 120, y: 168, w: 22, h: 12 }, // the candle rack
+    ],
+    draw(ctx) {
+      const { w, h, wallH } = this;
+      // stone flags
+      for (let y = wallH; y < h; y += 10) {
+        for (let x = (y / 10) % 2 ? -5 : 0; x < w; x += 10) {
+          fill(ctx, x, y, 10, 10, ((x + y) / 10) % 3 ? '#c8bca4' : '#beb298');
+          fill(ctx, x, y, 10, 1, '#d8ccb4');
+          fill(ctx, x, y + 9, 10, 1, '#a89a80');
+          fill(ctx, x + 9, y, 1, 10, '#a89a80');
+        }
+      }
+      // colour from the windows, falling on the floor
+      [['rgba(90, 120, 220, 0.16)', 26], ['rgba(230, 180, 60, 0.16)', 72], ['rgba(200, 70, 90, 0.14)', 118]].forEach(([c, x]) => {
+        for (let i = 0; i < 40; i++) fill(ctx, x + Math.floor(i * 0.3), wallH + i, 16, 1, c);
+      });
+      // the chancel's step, and the red carpet up the aisle to it
+      fill(ctx, 40, wallH, 80, 26, '#d4c8b0');
+      fill(ctx, 40, wallH + 26, 80, 2, '#9a8c72');
+      fill(ctx, 70, wallH + 26, 20, h - wallH - 26, '#9a2a2a');
+      fill(ctx, 71, wallH + 26, 18, h - wallH - 26, '#b83a3a');
+      for (let y = wallH + 30; y < h; y += 6) fill(ctx, 72, y, 16, 1, '#a83232');
+      fill(ctx, 70, wallH + 26, 1, h, '#e8b83a');
+      fill(ctx, 89, wallH + 26, 1, h, '#e8b83a');
+      doormat(ctx, this);
+      // the back wall: dressed stone in courses
+      for (let y = 0; y < wallH; y += 6) {
+        for (let x = (y / 6) % 2 ? -6 : 0; x < w; x += 12) {
+          fill(ctx, x, y, 12, 6, (x / 12 + y / 6) % 3 ? '#d8c8a4' : '#ccbc96');
+          fill(ctx, x, y + 5, 12, 1, '#a89878');
+          fill(ctx, x + 11, y, 1, 6, '#a89878');
+        }
+      }
+      fill(ctx, 0, wallH - 3, w, 3, '#8a7a5a');
+      frame(ctx, this);
+      stainedGlass(ctx, 26, 8, 3);
+      stainedGlass(ctx, 72, 6, 5);
+      stainedGlass(ctx, 118, 8, 7);
+      // a wooden cross over the altar, between the windows
+      obj(ctx, 54, 10, 3, 16, r => r(0, 0, 3, 16, C.woodDk));
+      obj(ctx, 50, 14, 11, 3, r => r(0, 0, 11, 3, C.woodDk));
+      obj(ctx, 103, 10, 3, 16, r => r(0, 0, 3, 16, C.woodDk));
+      obj(ctx, 99, 14, 11, 3, r => r(0, 0, 11, 3, C.woodDk));
+      altar(ctx, 63, 54);
+      pulpit(ctx, 18, 60);
+      for (let row = 0; row < 5; row++) {
+        pew(ctx, 14, 102 + row * 13, 52);
+        pew(ctx, 94, 102 + row * 13, 52);
+      }
+      votives(ctx, 120, 168);
+      plant(ctx, 8, 176);
     },
   },
 
