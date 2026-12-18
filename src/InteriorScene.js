@@ -22,6 +22,7 @@ import { setUpTailor, atFaan, atCubicle, atSuits } from './tailor.js';
 import { setUpRestaurant, atLize, atOurTable } from './restaurant.js';
 import { setUpSteffiHouse, atPortrait, atSofa, lookAround, stayForWine } from './steffiHouse.js';
 import { followMe } from './follower.js';
+import { setUpChurch, atAltar, atGlass, atPulpit, atPews, atVotives } from './churchInside.js';
 import { isRaining } from './weather.js';
 import { bike, pedal, SPEED as BIKE_SPEED, BODY as BIKE_BODY } from './bike.js';
 
@@ -171,6 +172,8 @@ export default class InteriorScene extends Phaser.Scene {
           portrait: () => atPortrait(this), sofa: () => atSofa(this),
           shelf: () => lookAround(this, 'shelf'), surfboard: () => lookAround(this, 'surfboard'),
           seaWindow: () => lookAround(this, 'seaWindow'), wine: () => lookAround(this, 'wine'),
+          altar: () => atAltar(this), glass: () => atGlass(this), pulpit: () => atPulpit(this),
+          pews: () => atPews(this), votives: () => atVotives(this),
         }[id];
         this.player.walkTo(s.stand.x, s.stand.y, use);
       } else if (y > room.h - WALL) this.player.walkTo(doorX, room.h - 1);
@@ -211,6 +214,7 @@ export default class InteriorScene extends Phaser.Scene {
     if (building === 'tailor') setUpTailor(this);
     if (building === 'restaurant') setUpRestaurant(this);
     if (building === 'steffi') setUpSteffiHouse(this);
+    if (building === 'church') setUpChurch(this);
     // home for salt for Derik's braai (src/derik.js): the salt pot's empty
     if (house && hasFlag('needSalt') && !hasFlag('salt') && !hasFlag('noSaltHome')) {
       setFlag('noSaltHome');
