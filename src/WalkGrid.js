@@ -5,6 +5,7 @@ import * as townMask from './townMask.js';
 import * as derikMask from './derikMask.js';
 import * as riverMask from './riverMask.js';
 import * as churchMask from './churchMask.js';
+import * as oldtownMask from './oldtownMask.js';
 
 // A grid of walkable cells over a scene, in world pixels. Movement only checks
 // the player's feet against it; tap-to-walk routes along it.
@@ -147,3 +148,4 @@ export const townGrid = WalkGrid.fromMask(townMask);
 export const derikGrid = WalkGrid.fromMask(derikMask);
 export const riverGrid = WalkGrid.fromMask(riverMask);
 export const churchGrid = WalkGrid.fromMask(churchMask);
+export const oldtownGrid = WalkGrid.fromMask(oldtownMask);
