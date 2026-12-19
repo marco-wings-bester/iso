@@ -1,4 +1,4 @@
-# Farm Walk (Boer Johan)
+# Boer Johan (once called Farm Walk)
 
 A small Phaser 3 game: walk around a farm with the arrow keys / WASD, or tap where you want to go.
 Walk into the farmhouse, barn or tool shed (or tap one) to go inside, where
