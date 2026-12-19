@@ -9,7 +9,9 @@ const PICTURES = ['pietman.png', 'gate.png', 'gate-front.png', 'house.png', 'hou
 const PRECACHE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', ...PICTURES.map(p => `assets/${p}?v=__BUILD_ID__`)];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)));
+  // ('reload': from the server itself, not a copy the browser kept from
+  // before this version, which would then be kept offline all through it)
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -27,6 +29,22 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== location.origin) return;
   // Version checks must always reach the server.
   if (url.pathname.endsWith('/version.json')) return;
+
+  // The install file (the app's name and icon, read when it's installed and
+  // when the phone checks for changes): always the server's, the copy kept
+  // only for offline.
+  if (url.pathname.endsWith('/manifest.webmanifest')) {
+    event.respondWith(
+      fetch(request.url, { cache: 'no-cache' })
+        .then((res) => {
+          const copy = res.clone();
+          if (res.ok) caches.open(CACHE).then((c) => c.put(request, copy));
+          return res;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
 
   // Pages: network first so updates show up, fall back to cache offline.
   // 'no-cache' revalidates with the server instead of trusting a page the
