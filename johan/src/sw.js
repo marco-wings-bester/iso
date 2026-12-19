@@ -3,7 +3,12 @@
 // vite.config.js with this build's id in the cache's name, so every new
 // version starts a fresh cache (and the old one is dropped): pictures never
 // get out of step with the code that uses them.
-const CACHE = 'farm-walk-__BUILD_ID__';
+const PREFIX = 'farm-walk-';
+const CACHE = `${PREFIX}__BUILD_ID__`;
+// Boer Pietman is a game of its own, on the same site under pietman/, with
+// its own service worker and cache: none of its pages or files go through
+// this one, and its cache is left alone.
+const OTHERS = [new URL('pietman/', self.registration.scope).pathname];
 const PICTURES = ['map.png', 'crossroads.jpg', 'seaside.jpg', 'seaside-sprites.png', 'seaside-overhead.png', 'town.jpg', 'derik.jpg', 'derik-sprites.png', 'fountain-water.png', 'river.jpg'];
 const PRECACHE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', ...PICTURES.map(p => `assets/${p}?v=__BUILD_ID__`)];
 
@@ -15,7 +20,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -24,6 +29,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== location.origin) return;
+  if (OTHERS.some((p) => url.pathname.startsWith(p))) return;
   // Version checks must always reach the server.
   if (url.pathname.endsWith('/version.json')) return;
 

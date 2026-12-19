@@ -75,7 +75,8 @@ export async function updateNow() {
   if (build === __BUILD_ID__) return 'latest';
   remember(build);
   try {
-    if (window.caches) await Promise.all((await caches.keys()).map(k => caches.delete(k)));
+    // (this game's own: Boer Pietman, on the same site, keeps his)
+    if (window.caches) await Promise.all((await caches.keys()).filter(k => k.startsWith('farm-walk-')).map(k => caches.delete(k)));
   } catch {
     // reload anyway
   }

@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
-import Player from '../Player.js';
-import WalkGrid from '../WalkGrid.js';
-import { UI } from '../screen.js';
-import { think } from '../bubble.js';
+import Player from './Player.js';
+import WalkGrid from './WalkGrid.js';
+import { UI } from './screen.js';
+import { think } from './bubble.js';
 import * as gateMask from './gateMask.js';
 import * as houseMask from './houseMask.js';
 
-// Boer Pietman: the other game (chosen in the menu, src/menu.js), on a Karoo
-// farm, in isometric pixel art. Everything in it is rendered in Blender
+/* global __BUILD_ID__ */
+
+// Boer Pietman, on a Karoo farm, in isometric pixel art. Everything in it is rendered in Blender
 // (scripts/render-pietman.py), seen from 30° up, the buildings and fences
 // turned 45° so their lines run 2:1:
 // - each place, one picture at the pixel art's own size (a pixel each), with
@@ -89,11 +90,13 @@ export default class PietmanScene extends Phaser.Scene {
   }
 
   preload() {
-    const base = `${import.meta.env.BASE_URL}assets/pietman/`;
-    this.load.spritesheet('pietman', `${base}pietman.png`, { frameWidth: FRAME_W, frameHeight: FRAME_H });
+    // (named for this build: what the service worker keeps offline, src/sw.js)
+    const base = `${import.meta.env.BASE_URL}assets/`;
+    const v = `?v=${__BUILD_ID__}`;
+    this.load.spritesheet('pietman', `${base}pietman.png${v}`, { frameWidth: FRAME_W, frameHeight: FRAME_H });
     Object.keys(PLACES).forEach((key) => {
-      this.load.image(`pietman-${key}`, `${base}${key}.png`);
-      this.load.image(`pietman-${key}-front`, `${base}${key}-front.png`);
+      this.load.image(`pietman-${key}`, `${base}${key}.png${v}`);
+      this.load.image(`pietman-${key}-front`, `${base}${key}-front.png${v}`);
     });
   }
 
