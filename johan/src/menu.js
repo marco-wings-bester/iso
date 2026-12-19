@@ -42,7 +42,7 @@ const iosOtherBrowser = isIOS && /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
 const ICON = `${import.meta.env.BASE_URL}icons/icon-192.png`;
 const GAME_URL = `${location.origin}${import.meta.env.BASE_URL}`;
 const share = () => ({
-  title: 'Farm Walk',
+  title: 'Boer Johan',
   text: t({ af: 'Kom stap saam met Boer Johan op die plaas rond! 🚜', en: 'Come and walk around the farm with Farmer Jones! 🚜' }),
   url: GAME_URL,
 });
@@ -159,7 +159,7 @@ export function setupMenu({ onNewGame, onDay }) {
     const input = el('input', { className: 'link', value: GAME_URL, readOnly: true });
     const done = el('button', { type: 'button', className: 'btn secondary', textContent: t({ af: 'Klaar', en: 'Done' }) });
     const o = overlay('share-link',
-      el('h2', { textContent: t({ af: 'Deel Farm Walk', en: 'Share Farm Walk' }) }),
+      el('h2', { textContent: t({ af: 'Deel Boer Johan', en: 'Share Boer Johan' }) }),
       el('p', { textContent: t({ af: 'Kopieer hierdie skakel en stuur dit vir ’n vriend:', en: 'Copy this link and send it to a friend:' }) }),
       input, el('div', { className: 'actions' }, done));
     done.onclick = () => o.remove();
@@ -211,7 +211,7 @@ export function setupMenu({ onNewGame, onDay }) {
     const buttons = [];
     if (prompt) {
       // Chrome offers its own install: one tap
-      body.push(el('p', { textContent: t({ af: 'Een tik, en Farm Walk is op jou tuisskerm.', en: "One tap, and Farm Walk is on your home screen." }) }));
+      body.push(el('p', { textContent: t({ af: 'Een tik, en Boer Johan is op jou tuisskerm.', en: "One tap, and Boer Johan is on your home screen." }) }));
       const now = el('button', { type: 'button', className: 'btn primary big', textContent: t({ af: '⬇ Installeer nou', en: '⬇ Install now' }) });
       now.onclick = () => install();
       buttons.push(now);
@@ -263,8 +263,8 @@ export function setupMenu({ onNewGame, onDay }) {
     } else {
       // a computer
       body.push(el('p', {}, ...t({
-        af: ['Op jou foon: maak hierdie skakel daar oop en installeer dit. Op ’n rekenaar: klik die installeer-ikoon regs in die adresbalk, of ', key('⋮'), ' → ', b('Install Farm Walk'), '.'],
-        en: ['On your phone: open this link there and install it. On a computer: click the install icon at the right of the address bar, or ', key('⋮'), ' → ', b('Install Farm Walk'), '.'],
+        af: ['Op jou foon: maak hierdie skakel daar oop en installeer dit. Op ’n rekenaar: klik die installeer-ikoon regs in die adresbalk, of ', key('⋮'), ' → ', b('Install Boer Johan'), '.'],
+        en: ['On your phone: open this link there and install it. On a computer: click the install icon at the right of the address bar, or ', key('⋮'), ' → ', b('Install Boer Johan'), '.'],
       })));
       buttons.push(copyLink());
     }
@@ -290,7 +290,7 @@ export function setupMenu({ onNewGame, onDay }) {
     const { body, buttons } = installHow();
     const close = el('button', { type: 'button', className: 'btn secondary', textContent: t({ af: 'Maak toe', en: 'Close' }) });
     const o = overlay('install-help',
-      el('h2', { textContent: t({ af: '📲 Installeer Farm Walk', en: '📲 Install Farm Walk' }) }),
+      el('h2', { textContent: t({ af: '📲 Installeer Boer Johan', en: '📲 Install Boer Johan' }) }),
       el('p', { className: 'perks', textContent: t({ af: 'Gratis · speel sonder internet · begin met een tik van jou tuisskerm af', en: 'Free · plays offline · starts with one tap from your home screen' }) }),
       ...body,
       el('div', { className: 'menu-buttons' }, ...buttons, close));
@@ -313,7 +313,7 @@ export function setupMenu({ onNewGame, onDay }) {
       welcomeCard = overlay('welcome',
         el('div', { className: 'welcome-head' },
           el('img', { src: ICON, alt: '' }),
-          el('h2', { textContent: t({ af: 'Welkom by Farm Walk!', en: 'Welcome to Farm Walk!' }) })),
+          el('h2', { textContent: t({ af: 'Welkom by Boer Johan!', en: 'Welcome to Boer Johan!' }) })),
         language,
         el('p', { textContent: t({ af: 'Tik op die skerm om Boer Johan te laat loop, en tik op goed om dit te gebruik.', en: 'Tap the screen to walk Farmer Jones about, and tap things to use them.' }) }),
         el('div', { className: 'section install' },
@@ -407,7 +407,7 @@ export function setupMenu({ onNewGame, onDay }) {
     const today = el('p', { className: 'today', textContent: t({ af: `Vandag is dit ${day.af}`, en: `Today is ${day.en}` }) });
     // the day's farm work, ticked off as it's done
     chores().forEach(j => today.append(el('br'), `${j.done ? '✅' : '⬜'} ${t(j.text)}`));
-    menu = overlay('menu', el('h2', { textContent: 'Farm Walk' }), today, el('div', { className: 'menu-buttons' }, installBtn, shareBtn, updateBtn, newBtn, language, hints, close));
+    menu = overlay('menu', el('h2', { textContent: 'Boer Johan' }), today, el('div', { className: 'menu-buttons' }, installBtn, shareBtn, updateBtn, newBtn, language, hints, close));
   }
 
   button.onclick = () => {

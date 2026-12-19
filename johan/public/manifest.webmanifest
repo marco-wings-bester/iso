@@ -1,7 +1,7 @@
 {
   "id": "/iso/",
-  "name": "Farm Walk",
-  "short_name": "Farm Walk",
+  "name": "Boer Johan",
+  "short_name": "Boer Johan",
   "description": "Stroll around a little farm. Tap or use the arrow keys to walk.",
   "start_url": "./",
   "scope": "./",

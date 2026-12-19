@@ -7,7 +7,7 @@ GitHub Pages, which puts both on one site:
 
 | Game | Folder | Address |
 | --- | --- | --- |
-| **Boer Johan** (Farm Walk): the story-driven week on the farm, the beach and the town | [`johan/`](johan/README.md) | https://marco-wings-bester.github.io/iso/johan/ |
+| **Boer Johan**: the story-driven week on the farm, the beach and the town | [`johan/`](johan/README.md) | https://marco-wings-bester.github.io/iso/johan/ |
 | **Boer Pietman**: a Karoo farm in isometric pixel art, all rendered in Blender | [`pietman/`](pietman/README.md) | https://marco-wings-bester.github.io/iso/pietman/ |
 
 ```
