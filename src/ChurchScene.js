@@ -10,9 +10,9 @@ import { lampLight } from './nightLights.js';
 // down the road off the bottom right of the town: a stone church with its
 // bell tower over the door and a slate spire, a cobbled square in front with
 // an old stone cross, benches and lamps, and the churchyard. Boer Johan comes
-// in by the path at the top left, which is the way back to the town; the
-// lane off the bottom right, through the churchyard, goes on to the old part
-// of town (OldTownScene). Tapping
+// in by the path at the top left, which is the way back to the town; a lane
+// leads down from the square to the churchyard's gate, and he can walk about
+// among the graves. Tapping
 // the church walks him to the foot of its steps and in (ROOMS.church). In the
 // evening the square's lamps are lit.
 
@@ -33,14 +33,12 @@ export default class ChurchScene extends MapScene {
     };
     this.exits = {
       town: { side: 'top', near: 140, to: 'Town', data: { from: 'church' } },
-      oldtown: { side: 'bottom', near: 1128, to: 'OldTown', data: { from: 'church' } }, // (the lane past the churchyard)
     };
   }
 
-  // `at`: where he is (redrawn for a new screen size, or out of the church);
-  // `from`: the way he comes in (from the town, or up the lane from the old town).
-  create({ at, from = 'town' } = {}) {
-    this.place(at, at ? null : from);
+  // `at`: where he is (redrawn for a new screen size, or out of the church).
+  create({ at } = {}) {
+    this.place(at, at ? null : 'town');
     if (isEvening()) LAMPS.forEach(head => lampLight(this, head, { x: head.x, y: head.y + 116 }, this.map.scale / 1.5));
     if (!at) this.game.events.emit('location', { name: HERE });
   }

@@ -1,5 +1,5 @@
-"""Building blocks for the Blender-made pictures (scripts/render-church.py,
-scripts/render-oldtown.py): materials made of procedural textures (stone
+"""Building blocks for the Blender-made pictures (scripts/render-church.py):
+materials made of procedural textures (stone
 courses, roof tiles, cobbles, noise), simple meshes (boxes, roofs, arches,
 cylinders, lumpy balls for leaves), each object numbered for the index
 render (outlines round things, and where Johan can walk: WALK_INDEX up).

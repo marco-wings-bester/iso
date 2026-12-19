@@ -10,7 +10,6 @@ import TownScene from './TownScene.js';
 import DerikScene from './DerikScene.js';
 import RiverScene from './RiverScene.js';
 import ChurchScene from './ChurchScene.js';
-import OldTownScene from './OldTownScene.js';
 import { setupMenu } from './menu.js';
 import { resetFlags, startDay } from './state.js';
 import { resetBike } from './bike.js';
@@ -33,7 +32,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   render: { pixelArt: false, antialias: true },
-  scene: [GameScene, InteriorScene, ViewScene, TalkScene, RoadScene, BeachScene, TownScene, DerikScene, RiverScene, ChurchScene, OldTownScene, UIScene],
+  scene: [GameScene, InteriorScene, ViewScene, TalkScene, RoadScene, BeachScene, TownScene, DerikScene, RiverScene, ChurchScene, UIScene],
 });
 window.addEventListener('resize', () => {
   const [w, h] = pageSize();
@@ -52,7 +51,7 @@ game.events.once('ready', () => {
 // out on the farm). The secret day select (two pine cones under the big pine,
 // src/views/pine.js) starts on the day chosen the same way, with the story
 // done up to then (src/state.js).
-const scenes = ['Interior', 'View', 'Talk', 'Road', 'Beach', 'Town', 'Derik', 'River', 'Church', 'OldTown'];
+const scenes = ['Interior', 'View', 'Talk', 'Road', 'Beach', 'Town', 'Derik', 'River', 'Church'];
 function startOn(day) {
   if (day) startDay(day);
   else resetFlags();
@@ -65,7 +64,7 @@ function startOn(day) {
 const menu = setupMenu({ onNewGame: () => startOn(0), onDay: startOn });
 // the day badge, for a moment, coming into each place (src/menu.js)
 // (not when one's only redrawn for a new screen size: `at`)
-const placesFlash = () => ['Game', 'Interior', 'Road', 'Beach', 'Town', 'Derik', 'River', 'Church', 'OldTown'].forEach((key) => {
+const placesFlash = () => ['Game', 'Interior', 'Road', 'Beach', 'Town', 'Derik', 'River', 'Church'].forEach((key) => {
   const scene = game.scene.getScene(key);
   scene.events.on('create', () => { if (!scene.sys.settings.data?.at) menu.flashDay(); });
   if (scene.sys.isActive()) menu.flashDay();
