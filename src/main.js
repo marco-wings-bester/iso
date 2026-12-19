@@ -10,11 +10,13 @@ import TownScene from './TownScene.js';
 import DerikScene from './DerikScene.js';
 import RiverScene from './RiverScene.js';
 import ChurchScene from './ChurchScene.js';
+import PietmanScene from './pietman/PietmanScene.js';
 import { setupMenu } from './menu.js';
 import { resetFlags, startDay } from './state.js';
 import { resetBike } from './bike.js';
 import { watchForUpdates } from './updates.js';
 import { UI } from './screen.js';
+import { getSetting, setSetting } from './settings.js';
 
 // Drawn at the screen's own resolution, so text and pictures are sharp on a
 // phone: the canvas is UI times the page's size, shown at the page's size
@@ -32,7 +34,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   render: { pixelArt: false, antialias: true },
-  scene: [GameScene, InteriorScene, ViewScene, TalkScene, RoadScene, BeachScene, TownScene, DerikScene, RiverScene, ChurchScene, UIScene],
+  scene: [GameScene, InteriorScene, ViewScene, TalkScene, RoadScene, BeachScene, TownScene, DerikScene, RiverScene, ChurchScene, PietmanScene, UIScene],
 });
 window.addEventListener('resize', () => {
   const [w, h] = pageSize();
@@ -53,6 +55,8 @@ game.events.once('ready', () => {
 // done up to then (src/state.js).
 const scenes = ['Interior', 'View', 'Talk', 'Road', 'Beach', 'Town', 'Derik', 'River', 'Church'];
 function startOn(day) {
+  setSetting('game', 'johan');
+  game.scene.stop('Pietman');
   if (day) startDay(day);
   else resetFlags();
   resetBike();
@@ -61,7 +65,21 @@ function startOn(day) {
   game.scene.stop('Game');
   game.scene.start('Game', { fresh: true }); // (data, or it'd be the last trip's)
 }
-const menu = setupMenu({ onNewGame: () => startOn(0), onDay: startOn });
+// The game being played: Boer Johan (the farm above) or Boer Pietman
+// (src/pietman/), chosen in the menu and kept; Johan's story waits where it
+// was while Pietman's is played, and the other way round.
+function playGame(which) {
+  setSetting('game', which);
+  game.scene.stop('Pietman');
+  scenes.forEach(key => game.scene.stop(key));
+  game.scene.stop('Game');
+  if (which === 'pietman') game.scene.start('Pietman', {});
+  else game.scene.start('Game', { fresh: true });
+}
+const menu = setupMenu({ onNewGame: () => startOn(0), onDay: startOn, onGame: playGame });
+const pietmanFirst = () => { if (getSetting('game') === 'pietman') playGame('pietman'); };
+if (window.farmWalkStarted) pietmanFirst();
+else game.events.once('ready', pietmanFirst);
 // the day badge, for a moment, coming into each place (src/menu.js)
 // (not when one's only redrawn for a new screen size: `at`)
 const placesFlash = () => ['Game', 'Interior', 'Road', 'Beach', 'Town', 'Derik', 'River', 'Church'].forEach((key) => {

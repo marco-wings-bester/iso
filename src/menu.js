@@ -7,8 +7,8 @@
 // The day of the week, always at the top of the screen (src/days.js).
 //
 // Menu button (bottom-left) opening a small settings card:
-// - Game: Boer Johan (this one) or Boer Pietman, another game to come (for
-//   now a card saying so, and back to Boer Johan).
+// - Game: Boer Johan (this one) or Boer Pietman, the other game (rendered in
+//   Blender: src/pietman/); `onGame` switches (main.js), and it's kept.
 // - Install app: Chrome's real install prompt when available; otherwise how
 //   to install (and, on Android, a button to open the game in Chrome, since
 //   in-app browsers such as a link opened from a chat app can't install).
@@ -76,7 +76,7 @@ function overlay(id, ...content) {
   return o;
 }
 
-export function setupMenu({ onNewGame, onDay }) {
+export function setupMenu({ onNewGame, onDay, onGame }) {
   // index.html captures the browser's install prompt as early as possible.
   let prompt = window.farmWalkInstallPrompt || null;
   window.addEventListener('farmwalk-installable', () => { prompt = window.farmWalkInstallPrompt; });
@@ -92,6 +92,7 @@ export function setupMenu({ onNewGame, onDay }) {
   let dayTimer = null;
   const day = el('div', { id: 'day' });
   const flashDay = () => {
+    if (getSetting('game') === 'pietman') return; // (his game has no days yet)
     day.classList.add('shown');
     clearTimeout(dayTimer);
     dayTimer = setTimeout(() => day.classList.remove('shown'), 3000);
@@ -317,7 +318,9 @@ export function setupMenu({ onNewGame, onDay }) {
           el('img', { src: ICON, alt: '' }),
           el('h2', { textContent: t({ af: 'Welkom by Farm Walk!', en: 'Welcome to Farm Walk!' }) })),
         language,
-        el('p', { textContent: t({ af: 'Tik op die skerm om Boer Johan te laat loop, en tik op goed om dit te gebruik.', en: 'Tap the screen to walk Farmer Jones about, and tap things to use them.' }) }),
+        el('p', { textContent: getSetting('game') === 'pietman'
+          ? t({ af: 'Tik op die skerm om Boer Pietman te laat loop, en tik op goed om dit te gebruik.', en: 'Tap the screen to walk Farmer Pietman about, and tap things to use them.' })
+          : t({ af: 'Tik op die skerm om Boer Johan te laat loop, en tik op goed om dit te gebruik.', en: 'Tap the screen to walk Farmer Jones about, and tap things to use them.' }) }),
         el('div', { className: 'section install' },
           el('h3', { textContent: t({ af: '📲 Installeer dit as ’n app', en: '📲 Install it as an app' }) }),
           el('p', { className: 'perks', textContent: t({ af: 'Gratis · speel sonder internet · begin met een tik van jou tuisskerm af', en: 'Free · plays offline · starts with one tap from your home screen' }) }),
@@ -403,15 +406,19 @@ export function setupMenu({ onNewGame, onDay }) {
       ['subtle', t({ af: 'Subtiel', en: 'Subtle' })],
       ['explicit', t({ af: 'Duidelik', en: 'Explicit' })],
     ]);
-    // which game: this one, or Boer Pietman (still to come)
-    const johan = el('button', { type: 'button', textContent: 'Boer Johan' });
-    johan.setAttribute('aria-pressed', 'true');
-    const pietman = el('button', { type: 'button', textContent: 'Boer Pietman' });
-    pietman.setAttribute('aria-pressed', 'false');
-    pietman.onclick = () => {
-      closeMenu();
-      comingSoon();
+    // which game: Boer Johan or Boer Pietman
+    const playing = getSetting('game') === 'pietman' ? 'pietman' : 'johan';
+    const pick = (key, label) => {
+      const b = el('button', { type: 'button', textContent: label });
+      b.setAttribute('aria-pressed', String(playing === key));
+      b.onclick = () => {
+        closeMenu();
+        if (playing !== key) onGame(key);
+      };
+      return b;
     };
+    const johan = pick('johan', 'Boer Johan');
+    const pietman = pick('pietman', 'Boer Pietman');
     const games = el('div', { className: 'setting' }, el('span', { textContent: t({ af: '🎮 Speletjie', en: '🎮 Game' }) }), el('div', { className: 'seg' }, johan, pietman));
     const close = el('button', { type: 'button', className: 'btn secondary', textContent: t({ af: 'Maak toe', en: 'Close' }) });
     close.onclick = closeMenu;
@@ -419,17 +426,10 @@ export function setupMenu({ onNewGame, onDay }) {
     const today = el('p', { className: 'today', textContent: t({ af: `Vandag is dit ${day.af}`, en: `Today is ${day.en}` }) });
     // the day's farm work, ticked off as it's done
     chores().forEach(j => today.append(el('br'), `${j.done ? '✅' : '⬜'} ${t(j.text)}`));
-    menu = overlay('menu', el('h2', { textContent: 'Farm Walk' }), today, el('div', { className: 'menu-buttons' }, games, installBtn, shareBtn, updateBtn, newBtn, language, hints, close));
-  }
-
-  // Boer Pietman, the other game: not here yet.
-  function comingSoon() {
-    const back = el('button', { type: 'button', className: 'btn primary', textContent: t({ af: '← Terug na Boer Johan', en: '← Back to Boer Johan' }) });
-    const card = overlay('pietman',
-      el('h2', { textContent: '🚜 Boer Pietman' }),
-      el('p', { textContent: t({ af: 'Kom binnekort! Boer Pietman se plaas word nog gebou.', en: "Coming soon! Boer Pietman's farm is still being built." }) }),
-      el('div', { className: 'menu-buttons' }, back));
-    back.onclick = () => card.remove();
+    // (Boer Pietman: no days or chores yet, nor a story to start again)
+    menu = playing === 'pietman'
+      ? overlay('menu', el('h2', { textContent: 'Farm Walk' }), el('div', { className: 'menu-buttons' }, games, installBtn, shareBtn, updateBtn, language, close))
+      : overlay('menu', el('h2', { textContent: 'Farm Walk' }), today, el('div', { className: 'menu-buttons' }, games, installBtn, shareBtn, updateBtn, newBtn, language, hints, close));
   }
 
   button.onclick = () => {
