@@ -4,13 +4,18 @@
 golden dry grass, purple-flowering shrubs, green succulents and bushes, hills,
 a two-track farm road, a wire fence and a wooden gate, his white double-cab
 bakkie, the sandstone farmhouse with its green roof and wooden stoep; and
-Boer Pietman himself, walking, from the same slanted view. Rendered, then made
-pixel art: 2 px per pixel (Boer Johan's pictures: 3), a rich palette, dark
-outlines round things.
+Boer Pietman himself, walking. Isometric: seen from 30° up, the buildings,
+fence and bakkie turned 45° so their lines run 2:1; rendered, then made pixel
+art at a pixel per picture pixel (the game blows it up, sharp-edged), a
+limited palette, dark outlines round things.
 
-  public/assets/pietman/gate.jpg, house.jpg   the places (1410 × 2550)
+  public/assets/pietman/gate.png, house.png   the places (640 × 960)
+  public/assets/pietman/gate-front.png, ...   for each pixel of a thing, how far
+                                              below it its foot is (so the game
+                                              can draw it in front of him)
   src/pietman/gateMask.js, houseMask.js       where he can walk
-  public/assets/pietman/pietman.png           his sprite sheet (4 ways × 4 steps)
+  public/assets/pietman/pietman.png           his sprite sheet (4 ways × 4 steps,
+                                              three-quarter views, 40 × 56 frames)
   (and the spots the game needs: printed at the end, picture px)
 
 Run with Blender's Python module (pip install bpy, on Python 3.11):
@@ -36,11 +41,13 @@ ROOT = Path(__file__).resolve().parent.parent
 WHAT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'gate'
 PREVIEW = '--preview' in sys.argv
 OUT = Path(sys.argv[sys.argv.index('--out') + 1]) if '--out' in sys.argv else None
-BASE_W, BASE_H = 705, 1275      # pixel-art pixels
-PX = 2                          # picture px per pixel
+BASE_W, BASE_H = 640, 960       # pixel-art pixels (the picture is saved at this size: the game
+                                # shows it blown up, a pixel to a block of the screen's pixels)
+PX = 1                          # picture px per pixel
 SS = 1 if PREVIEW else 2
-ELEV = 40.0                     # the camera's slant (above the ground)
-M_PER_PX = 60.0 / BASE_H        # (the picture spans 60 m top to bottom: about 21 pixels a metre)
+ELEV = 30.0                     # the camera's slant above the ground: lines along the ground at
+                                # 45° (the buildings, the fence) come out at 2:1, isometric pixel art
+M_PER_PX = 0.045                # (about 22 pixels a metre: he's some 38 pixels tall)
 R = random.Random({'gate': 3, 'house': 5, 'sprite': 7}[WHAT])
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -62,7 +69,7 @@ bg.inputs['Strength'].default_value = 0.8
 sun_data = bpy.data.lights.new('sun', 'SUN')
 sun_data.energy = 3.6
 sun_data.angle = math.radians(5)
-sun_data.color = (1.0, 0.92, 0.78)
+sun_data.color = (1.0, 0.95, 0.86)
 sun = bpy.data.objects.new('sun', sun_data)
 scene.collection.objects.link(sun)
 sun.rotation_euler = Euler((math.radians(44), 0, math.radians(-72)), 'XYZ')  # from the front left, high: the Karoo sun
@@ -76,7 +83,7 @@ scene.camera = cam
 PITCH = math.radians(90 - ELEV)
 
 
-def aim(centre, ortho):
+def aim(centre, ortho=max(BASE_W, BASE_H) * M_PER_PX):  # (ortho_scale spans the longer side)
     cam_data.ortho_scale = ortho
     cam.rotation_euler = Euler((PITCH, 0, 0), 'XYZ')
     cam.location = Vector(centre) + Vector((0, -math.sin(PITCH), math.cos(PITCH))) * 200
@@ -272,19 +279,34 @@ def hill_material():
     noise.inputs['Detail'].default_value = 6
     add = nt.nodes.new('ShaderNodeMath')
     add.operation = 'MULTIPLY_ADD'
-    add.inputs[1].default_value = 0.35
+    add.inputs[1].default_value = 0.15
     nt.links.new(noise.outputs['Fac'], add.inputs[0])
     nt.links.new(dot.outputs['Value'], add.inputs[2])
     ramp = nt.nodes.new('ShaderNodeValToRGB')
     els = ramp.color_ramp.elements
-    els[0].position, els[0].color = 0.25, (0.12, 0.10, 0.03, 1)
-    els[1].position, els[1].color = 0.95, (0.55, 0.47, 0.15, 1)
+    els[0].position, els[0].color = 0.2, (0.22, 0.19, 0.07, 1)
+    els[1].position, els[1].color = 0.95, (0.55, 0.47, 0.17, 1)
     mid = els.new(0.6)
-    mid.color = (0.30, 0.26, 0.07, 1)
+    mid.color = (0.38, 0.33, 0.11, 1)
     nt.links.new(add.outputs[0], ramp.inputs['Fac'])
     nt.links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])
     bsdf.inputs['Roughness'].default_value = 0.95
     return m
+
+
+def rotated(name, at, yaw, build):
+    """Build something in its own frame (x along it, y across), then set it
+    down at `at`, turned `yaw` degrees: at 45° its lines run 2:1 on screen."""
+    root = bpy.data.objects.new(name, None)
+    scene.collection.objects.link(root)
+    root.location = (*at, 0)
+    root.rotation_euler = Euler((0, 0, math.radians(yaw)))
+    before = set(bpy.data.objects)
+    build()
+    for o in set(bpy.data.objects) - before:
+        if o.parent is None and o is not root:
+            o.parent = root
+    return root
 
 
 def near(pts, x, y, d):
@@ -402,7 +424,7 @@ def farmhouse(x, y, yaw):
     root.location = (x, y, 0)
     root.rotation_euler = Euler((0, 0, math.radians(yaw)))
     P = dict(parent=root)
-    W2, D, H = 6.0, 7.0, 3.4          # half width, depth, wall height (front at y = 0, facing -y)
+    W2, D, H = 5.0, 6.0, 3.2          # half width, depth, wall height (front at y = 0, facing -y)
     box('hbody', -W2, W2, 0, D, 0, H, SANDSTONE(), **P)
     RH = 2.8                          # the ridge, above the eaves
     # its gable ends (the ridge runs across, along x)
@@ -461,47 +483,66 @@ def farmhouse(x, y, yaw):
 
 
 def place_gate():
-    """Die hek: the farm road comes up from the bottom (from the house) to his
-    bakkie, parked at the wooden gate in the fence; the hills beyond."""
-    aim((0, 6, 0), 60.0)
+    """Die hek: the farm road comes up from the bottom (from the house) to the
+    wooden gate in the fence, his bakkie parked on it; the hills beyond. The
+    fence runs on the diagonal (isometric)."""
+    aim((0, 4, 0))
     mesh_obj('ground', [(-80, -80, 0), (80, -80, 0), (80, 30, 0), (-80, 30, 0)], [(0, 1, 2, 3)], SAND(), ground=True, walk=True)
-    # the hills beyond the fence: smooth rolling ground rising away
-    hills(25, [(-26, 29, 3, 1.5), (-10, 30, 3.5, 2), (6, 29, 3, 1.5), (22, 30, 3.5, 2),
-               (-34, 35, 5, 5), (-18, 36.5, 5, 6.5), (-2, 35, 5, 5.5), (14, 36.5, 5, 7), (30, 35, 5, 5.5), (46, 36.5, 5, 6)], y1=37)
-    # the road: two ruts from the bottom up to the bakkie
-    road = smooth([(3, -48), (1, -34), (-3, -22), (0, -10), (-2, 2), (-6, 12), (-8, 18)], steps=8)
+    # the hills beyond: low and rolling, the sky above them
+    hills(28, [(-30, 32, 3, 1.0), (-12, 33, 3.5, 1.3), (6, 32, 3, 1.0), (22, 33, 3.5, 1.3),
+               (-34, 38, 5, 3.2), (-16, 39.5, 5, 4.0), (0, 38, 5, 3.0), (16, 39.5, 5, 4.2), (32, 38, 5, 3.4)], y1=41)
+    GC = Vector((1.5, 16.0))                      # the gate's middle
+    u = Vector((math.cos(math.radians(45)), math.sin(math.radians(45))))   # along the fence
+    n = Vector((u.y, -u.x))                       # out from it, towards us
+    # the road: two ruts from the bottom up to the gate, and on through it
+    road = smooth([(3, -46), (1, -34), (-3, -22), (1, -10), (4, -1), tuple(GC + n * 8), tuple(GC + n * 3),
+                   tuple(GC - n * 3), tuple(GC - n * 9)], steps=8)
     for side in (-0.7, 0.7):
-        rut = [(p[0] + side, p[1]) for p in road]
+        rut = []
+        for i, p in enumerate(road):
+            q = road[min(i + 1, len(road) - 1)]
+            o = road[max(i - 1, 0)]
+            d = Vector((q[0] - o[0], q[1] - o[1])).normalized()
+            rut.append((p[0] - d.y * side, p[1] + d.x * side))
         strip(f'rut{side}', rut, 0.7, 0.015, TRACK(), ground=True, walk=True)
-    strip('roadbed', road, 3.4, 0.008, mat('roadbed', '#ccA06a', noise=0.5, scale=1.0, dark='#b88c5a'), ground=True, walk=True)
+    strip('roadbed', road, 3.4, 0.008, mat('roadbed', '#cca06a', noise=0.5, scale=1.0, dark='#b88c5a'), ground=True, walk=True)
     path_stones(road[: len(road) // 2], 3.6, every=0.55)
-    # the fence across, the gate in it (closed), and the bakkie parked by it
-    FY = 21.0
-    fence('fenceL', (-30, FY), (-2.0, FY))
-    gate(-2.0, 2.6, FY)
-    fence('fenceR', (2.6, FY), (30, FY + 3))
-    bakkie(-8.5, 15.5, 30)
-    tree('tree', 15.5, 4.0, 1.1)
+
+    # the fence on the diagonal, the gate in it (closed), the bakkie on the road before it
+    def fence_and_gate():
+        fence('fenceL', (-34, 0), (-2.3, 0))
+        gate(-2.3, 2.3, 0)
+        fence('fenceR', (2.3, 0), (17, 0))
+    rotated('fenceline', GC, 45, fence_and_gate)
+    BK = GC + n * 5.2
+    bakkie(BK.x, BK.y, -135)                      # (its nose to the gate)
+    tree('tree', -8.5, 1.0, 1.1)
+    stand = GC + n * 5.0 + u * 2.8
 
     def ok(x, y, tuft=False):
-        if near(road, x, y, 2.2 if tuft else 3.2) or y > FY - 0.5 and not tuft or y > FY + 6:
+        if near(road, x, y, 2.2 if tuft else 3.2) or y > 29:
             return False
-        if math.hypot(x + 8.5, y - 15.5) < 4.0 or math.hypot(x - 15.5, y - 4) < 3:
+        off = abs((Vector((x, y)) - GC).dot(n))   # (how far from the fence line)
+        if off < (0.5 if tuft else 1.2):
+            return False
+        if (Vector((x, y)) - BK).length < 4.0 or math.hypot(x + 8.5, y - 1) < 3:
             return False
         return True
     scatter(ok)
-    return {'bakkie': (-8.5, 15.5), 'start': (-4.5, 13.0), 'road_bottom': (3, -48), 'gate': (0.3, FY)}
+    return {'start': tuple(stand), 'bakkie': tuple(BK), 'road_bottom': (3, -43), 'gate': tuple(GC)}
 
 
 def place_house():
-    """Die opstal: the stone path comes down from the top (from the road) to
-    the farmhouse's stoep steps."""
-    aim((0, 4, 0), 60.0)
+    """Die opstal: the stone path comes down from the top (from the road),
+    round to the farmhouse's stoep steps; the house turned on the diagonal."""
+    aim((0, 0, 0))
     mesh_obj('ground', [(-80, -80, 0), (80, -80, 0), (80, 120, 0), (-80, 120, 0)], [(0, 1, 2, 3)], SAND(), ground=True, walk=True)
-    HX, HY, HYAW = 3.0, -6.0, 25
+    HX, HY, HYAW = 1.0, -3.0, 45
     farmhouse(HX, HY, HYAW)
-    steps = Matrix.Translation((HX, HY, 0)) @ Matrix.Rotation(math.radians(HYAW), 4, 'Z') @ Vector((0, -4.8, 0))
-    path = smooth([(-6, 48), (-4, 36), (-7, 24), (-3, 12), (-4, 4), (steps.x - 0.6, steps.y - 1.2), (steps.x, steps.y)], steps=8)
+    rot = Matrix.Rotation(math.radians(HYAW), 4, 'Z')
+    steps = Matrix.Translation((HX, HY, 0)) @ rot @ Vector((0, -4.6, 0))
+    front = rot @ Vector((0, -1, 0))
+    path = smooth([(-4, 46), (-2, 36), (5, 24), (9, 12), (12, 2), (12.5, -7), tuple((steps + front * 6.5).xy), tuple((steps + front * 3.0).xy), tuple((steps + front * 0.6).xy)], steps=8)
     strip('path', path, 2.4, 0.01, PATHM(), ground=True, walk=True)
     # stepping stones set in it
     b = Batch('pathstones', STONEP(), ground=True, walk=True)
@@ -510,21 +551,20 @@ def place_house():
             if R.random() < 0.85:
                 b.ball((p[0] + R.uniform(-0.8, 0.8), p[1] + R.uniform(-0.6, 0.6), 0.02), 0.22 + R.random() * 0.12, squash=0.3, seed=i * 5 + k, n=0)
     b.done()
-    tree('tree', 15, 8, 1.2)
+    tree('tree', -9, 14, 1.2)
 
     def ok(x, y, tuft=False):
         if near(path, x, y, 1.8 if tuft else 2.8):
             return False
         # (not in the house, nor right up against it)
-        lx, ly = Matrix.Rotation(math.radians(-HYAW), 4, 'Z') @ Vector((x - HX, y - HY, 0))[:2] if False else (0, 0)
         loc = Matrix.Rotation(math.radians(-HYAW), 3, 'Z') @ Vector((x - HX, y - HY, 0))
-        if -9.5 < loc.x < 6.8 and -5.5 < loc.y < 8.5:
+        if -9.0 < loc.x < 6.3 and -5.2 < loc.y < 7.5:
             return False
-        if math.hypot(x - 15, y - 8) < 3:
+        if math.hypot(x + 9, y - 14) < 3:
             return False
         return True
     scatter(ok)
-    return {'steps': (steps.x, steps.y), 'path_top': (-6, 48)}
+    return {'steps': (steps.x, steps.y), 'path_top': (-4, 43)}
 
 
 # ── Rendering: the picture, and an index render for outlines and walking ────
@@ -566,6 +606,46 @@ def index_material():
     return ids
 
 
+def height_material():
+    """Each surface's height above the ground (z / 16 m), as plain light."""
+    m = bpy.data.materials.new('heights')
+    m.use_nodes = True
+    nt = m.node_tree
+    for n_ in list(nt.nodes):
+        nt.nodes.remove(n_)
+    geo = nt.nodes.new('ShaderNodeNewGeometry')
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    div = nt.nodes.new('ShaderNodeMath')
+    div.operation = 'DIVIDE'
+    div.inputs[1].default_value = 16
+    em = nt.nodes.new('ShaderNodeEmission')
+    out_ = nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(geo.outputs['Position'], sep.inputs[0])
+    nt.links.new(sep.outputs['Z'], div.inputs[0])
+    nt.links.new(div.outputs[0], em.inputs['Color'])
+    nt.links.new(em.outputs[0], out_.inputs['Surface'])
+    return m
+
+
+def render_heights(w, h):
+    """Heights above the ground (m) of what each pixel shows, at w × h."""
+    tmp = Path(tempfile.mkdtemp())
+    keep = (scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.filter_width, bg.inputs['Strength'].default_value)
+    scene.view_layers[0].material_override = height_material()
+    scene.view_settings.view_transform = 'Raw'
+    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.filter_width = 1, False, 0.01
+    bg.inputs['Strength'].default_value = 0
+    scene.render.film_transparent = False
+    scene.render.image_settings.color_mode = 'RGB'
+    scene.render.filepath = str(tmp / 'z.png')
+    bpy.ops.render.render(write_still=True)
+    scene.view_layers[0].material_override = None
+    scene.view_settings.view_transform = 'Standard'
+    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.filter_width, bg.inputs['Strength'].default_value = keep
+    z = np.asarray(Image.open(tmp / 'z.png').convert('RGB')).astype(float)[..., 0] / 255 * 16
+    return z[SS // 2::SS, SS // 2::SS][:h, :w]
+
+
 def render_two(w, h, transparent=False):
     """The picture (w × h pixel-art pixels, rendered at SS × that), and the
     index render; returns (picture, index) at w × h."""
@@ -595,7 +675,7 @@ def render_two(w, h, transparent=False):
     return beauty.resize((w, h), Image.Resampling.BOX), idx
 
 
-def pixel_art(beauty, idx, colours=128, silhouette=False):
+def pixel_art(beauty, idx, colours=64, silhouette=False):
     """A limited palette, a little warmer, dark outlines round things (not
     between bits of ground); returns RGBA at the pixel art's size."""
     rgba = np.asarray(beauty).astype(float)
@@ -618,12 +698,25 @@ def to_px(p):
     return round(co.x * BASE_W * PX), round((1 - co.y) * BASE_H * PX)
 
 
-def write_mask(idx, start_world, name, what):
+def write_mask(idx, start_world, name, what, lift=None):
     walk = idx >= WALK_INDEX
-    CELL = 8
+    under = np.zeros_like(walk)
+    if lift is not None:
+        # nor the ground right under things up to about 2.5 m (the bakkie, the
+        # fence, the walls; not a tree's crown): where each of their pixels'
+        # foot is, even where the ground shows through (under the bakkie,
+        # between the fence's wires)
+        ys, xs = np.nonzero((lift > 0) & (lift < 2.5 * math.cos(math.radians(ELEV)) / M_PER_PX))
+        fy = ys + lift[ys, xs].astype(int)
+        ok_ = fy < walk.shape[0]
+        under = np.zeros_like(walk)
+        under[fy[ok_], xs[ok_]] = True
+    CELL = 4
     full = np.repeat(np.repeat(walk, PX, 0), PX, 1)
     rows, cols = full.shape[0] // CELL, full.shape[1] // CELL
     grid = full[:rows * CELL, :cols * CELL].reshape(rows, CELL, cols, CELL).mean((1, 3)) >= 0.5
+    # (a cell with any of a thing's foot in it is not)
+    grid &= ~under[:rows * CELL, :cols * CELL].reshape(rows, CELL, cols, CELL).any((1, 3))
     sx, sy = to_px(start_world)
     start = (sy // CELL, sx // CELL)
     if not grid[start]:
@@ -654,7 +747,9 @@ def write_mask(idx, start_world, name, what):
 
 CELL_W, CELL_H = 40, 56   # a frame, in pixel-art pixels
 FEET = 50                 # the row his feet stand on
-DIRS = {'down': 0, 'left': -90, 'right': 90, 'up': 180}   # (the order of the rows)
+# (the order of the rows; three-quarter views, as isometric games have them:
+# never quite side on, so he never goes thin)
+DIRS = {'down': 20, 'left': -58, 'right': 58, 'up': 200}
 
 
 def pietman():
@@ -687,12 +782,12 @@ def pietman():
         box(f'boot{s_}', -0.07, 0.07, -0.17, 0.1, -0.86, -0.72, boots, **P)
         legs.append(hip)
     P = dict(parent=root)
-    box('torso', -0.2, 0.2, -0.12, 0.12, 0.84, 1.42, khaki, **P)
-    box('belt', -0.205, 0.205, -0.125, 0.125, 0.84, 0.9, belt, **P)
-    box('buckle', -0.03, 0.03, -0.13, -0.124, 0.845, 0.895, mat('buckle', '#d8c070'), **P)
-    box('pocketL', -0.15, -0.05, -0.125, -0.121, 1.22, 1.32, mat('pocket', '#a8905e'), **P)
-    box('pocketR', 0.05, 0.15, -0.125, -0.121, 1.22, 1.32, mat('pocket', '#a8905e'), **P)
-    box('collar', -0.1, 0.1, -0.125, 0.0, 1.38, 1.44, khaki, **P)
+    box('torso', -0.2, 0.2, -0.15, 0.15, 0.84, 1.42, khaki, **P)
+    box('belt', -0.205, 0.205, -0.155, 0.155, 0.84, 0.9, belt, **P)
+    box('buckle', -0.03, 0.03, -0.16, -0.154, 0.845, 0.895, mat('buckle', '#d8c070'), **P)
+    box('pocketL', -0.15, -0.05, -0.155, -0.151, 1.22, 1.32, mat('pocket', '#a8905e'), **P)
+    box('pocketR', 0.05, 0.15, -0.155, -0.151, 1.22, 1.32, mat('pocket', '#a8905e'), **P)
+    box('collar', -0.1, 0.1, -0.155, 0.0, 1.38, 1.44, khaki, **P)
     cylinder('neck', 0.06, 1.4, 1.5, 0, 0, skin, n=8, **P)
     head = blob('head', 0, 0, 1.61, 0.145, skin, squash=1.08, seed=3, n=2, **P)
     blob('beard', 0, -0.085, 1.53, 0.095, beard, squash=0.7, seed=4, n=1, **P)
@@ -733,7 +828,7 @@ def render_sprite():
         root.rotation_euler = Euler((0, 0, math.radians(yaw)))
         for f, swing in enumerate((0, 1, 0, -1)):
             for k, hip in enumerate(legs):
-                hip.rotation_euler = Euler((math.radians(24 * swing * (1 if k == 0 else -1)), 0, 0))
+                hip.rotation_euler = Euler((math.radians(20 * swing * (1 if k == 0 else -1)), 0, 0))
             for k, sh in enumerate(arms):
                 sh.rotation_euler = Euler((math.radians(-20 * swing * (1 if k == 0 else -1)), 0, 0))
             bpy.context.view_layer.update()
@@ -763,11 +858,18 @@ if WHAT in ('gate', 'house'):
     bpy.context.view_layer.update()
     beauty, idx = render_two(BASE_W, BASE_H)
     art = pixel_art(beauty, idx)
-    pic = Image.fromarray(art[..., :3]).resize((BASE_W * PX, BASE_H * PX), Image.Resampling.NEAREST)
+    pic = Image.fromarray(art[..., :3])
     dest = OUT or ROOT / 'public/assets/pietman'
     dest.mkdir(parents=True, exist_ok=True)
-    pic.save(dest / f'{WHAT}.jpg', quality=92)
+    pic.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(dest / f'{WHAT}.png', optimize=True)
+    # what's in front of him: for each pixel of a thing (not the ground), how
+    # far below it on the picture its foot is (its height, in pixels); the game
+    # draws it over him when that foot is nearer us than his (src/pietman/)
+    z = render_heights(BASE_W, BASE_H)
+    solid = (idx > 0) & (idx < WALK_INDEX)
+    lift = np.where(solid, np.clip(np.round(z * math.cos(math.radians(ELEV)) / M_PER_PX), 1, 255), 0).astype(np.uint8)
+    Image.fromarray(lift, 'L').save(dest / f'{WHAT}-front.png', optimize=True)
     print('picture saved')
-    write_mask(idx, (*next(iter(spots.values())), 0), WHAT, {'gate': 'the veld, the farm road, round the bakkie', 'house': 'the veld and the path, round the house'}[WHAT])
+    write_mask(idx, (*next(iter(spots.values())), 0), WHAT, lift=lift, what={'gate': 'the veld, the farm road, round the bakkie', 'house': 'the veld and the path, round the house'}[WHAT])
     for k, v in spots.items():
         print(f'{k}:', to_px((*v, 0)))
