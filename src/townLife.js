@@ -76,6 +76,58 @@ const PIGEON = {
 };
 const PIGEON_COLOURS = { h: '#8a92a0', b: '#e09040', n: '#5a9a7a', g: '#a8b0bc', w: '#7a8290', t: '#4a505c', f: '#d87a5a' };
 
+// Pigeons pecking about at `spots` (picture px; `k`, the place's scale): when
+// Johan comes near they all fly off, and a while later they come back and
+// land where they were. (The town's square, the church's: src/ChurchScene.js.)
+export function pigeonFlock(scene, spots, k) {
+  const stand = sprite(scene, 'pigeon-stand', PIGEON.stand, PIGEON_COLOURS);
+  const fly = sprite(scene, 'pigeon-fly', PIGEON.fly, PIGEON_COLOURS);
+  const pigeons = spots.map((at, i) => {
+    const p = scene.add.image(at.x, at.y, stand).setOrigin(0.5, 1).setScale(k * 0.8).setDepth(at.y).setFlipX(i % 2 === 1);
+    const peck = () => scene.time.delayedCall(rand(600, 2600), () => {
+      if (p.flying) return;
+      if (Math.random() < 0.3) p.setFlipX(!p.flipX);
+      else scene.tweens.add({ targets: p, angle: p.flipX ? 30 : -30, duration: 110, yoyo: true, repeat: 1 });
+      peck();
+    });
+    peck();
+    return { p, at, peck };
+  });
+  let away = false;
+  // (off again when the place is left: the listener would outlive these pigeons)
+  const scare = () => {
+    if (away || !scene.player) return;
+    const { x, y } = scene.player;
+    if (!pigeons.some(({ at }) => Math.hypot(at.x - x, at.y - y) < 93 * k)) return;
+    away = true;
+    pigeons.forEach(({ p, at }) => {
+      p.flying = true;
+      p.setTexture(fly).setAngle(0);
+      const dir = at.x < x ? -1 : 1;
+      p.setFlipX(dir > 0);
+      const flap = scene.time.addEvent({ delay: 120, loop: true, callback: () => p.setTexture(p.texture.key === fly ? stand : fly) });
+      scene.tweens.add({
+        targets: p, x: at.x + dir * rand(500, 800), y: at.y - rand(600, 900), duration: rand(1400, 2000), ease: 'Quad.easeIn',
+        onComplete: () => { flap.remove(); p.setVisible(false); },
+      });
+    });
+    // back a while later, landing where they were
+    scene.time.delayedCall(rand(12000, 18000), () => {
+      pigeons.forEach(({ p, at, peck }, i) => {
+        const flap = scene.time.addEvent({ delay: 120, loop: true, callback: () => p.setTexture(p.texture.key === fly ? stand : fly) });
+        p.setVisible(true).setPosition(at.x + (i % 2 ? 600 : -600), at.y - 700).setFlipX(i % 2 === 0);
+        scene.tweens.add({
+          targets: p, x: at.x, y: at.y, duration: rand(1600, 2200), ease: 'Quad.easeOut',
+          onComplete: () => { flap.remove(); p.setTexture(stand); p.flying = false; peck(); },
+        });
+      });
+      scene.time.delayedCall(2500, () => { away = false; });
+    });
+  };
+  scene.events.on('update', scare);
+  scene.events.once('shutdown', () => scene.events.off('update', scare));
+}
+
 export function animateTown(scene) {
   const k = scene.map.scale;
 
@@ -140,53 +192,7 @@ export function animateTown(scene) {
   mail();
 
   // pigeons about the square, pecking; off they fly when Johan comes near
-  const stand = sprite(scene, 'pigeon-stand', PIGEON.stand, PIGEON_COLOURS);
-  const fly = sprite(scene, 'pigeon-fly', PIGEON.fly, PIGEON_COLOURS);
-  const spots = [{ x: 600, y: 1492 }, { x: 640, y: 1502 }, { x: 676, y: 1488 }, { x: 830, y: 1497 }, { x: 866, y: 1486 }, { x: 900, y: 1500 }];
-  const pigeons = spots.map((at, i) => {
-    const p = scene.add.image(at.x, at.y, stand).setOrigin(0.5, 1).setScale(k * 0.8).setDepth(at.y).setFlipX(i % 2 === 1);
-    const peck = () => scene.time.delayedCall(rand(600, 2600), () => {
-      if (p.flying) return;
-      if (Math.random() < 0.3) p.setFlipX(!p.flipX);
-      else scene.tweens.add({ targets: p, angle: p.flipX ? 30 : -30, duration: 110, yoyo: true, repeat: 1 });
-      peck();
-    });
-    peck();
-    return { p, at, peck };
-  });
-  let away = false;
-  // (off again when the town's left: the listener would outlive these pigeons)
-  const scare = () => {
-    if (away || !scene.player) return;
-    const { x, y } = scene.player;
-    if (!pigeons.some(({ at }) => Math.hypot(at.x - x, at.y - y) < 140)) return;
-    away = true;
-    pigeons.forEach(({ p, at }) => {
-      p.flying = true;
-      p.setTexture(fly).setAngle(0);
-      const dir = at.x < x ? -1 : 1;
-      p.setFlipX(dir > 0);
-      const flap = scene.time.addEvent({ delay: 120, loop: true, callback: () => p.setTexture(p.texture.key === fly ? stand : fly) });
-      scene.tweens.add({
-        targets: p, x: at.x + dir * rand(500, 800), y: at.y - rand(600, 900), duration: rand(1400, 2000), ease: 'Quad.easeIn',
-        onComplete: () => { flap.remove(); p.setVisible(false); },
-      });
-    });
-    // back a while later, landing where they were
-    scene.time.delayedCall(rand(12000, 18000), () => {
-      pigeons.forEach(({ p, at, peck }, i) => {
-        const flap = scene.time.addEvent({ delay: 120, loop: true, callback: () => p.setTexture(p.texture.key === fly ? stand : fly) });
-        p.setVisible(true).setPosition(at.x + (i % 2 ? 600 : -600), at.y - 700).setFlipX(i % 2 === 0);
-        scene.tweens.add({
-          targets: p, x: at.x, y: at.y, duration: rand(1600, 2200), ease: 'Quad.easeOut',
-          onComplete: () => { flap.remove(); p.setTexture(stand); p.flying = false; peck(); },
-        });
-      });
-      scene.time.delayedCall(2500, () => { away = false; });
-    });
-  };
-  scene.events.on('update', scare);
-  scene.events.once('shutdown', () => scene.events.off('update', scare));
+  pigeonFlock(scene, [{ x: 600, y: 1492 }, { x: 640, y: 1502 }, { x: 676, y: 1488 }, { x: 830, y: 1497 }, { x: 866, y: 1486 }, { x: 900, y: 1500 }], k);
 
   // a ginger cat dozing by the neighbour's doorstep, waking now and then to
   // sit up, flick its tail and lie down again
