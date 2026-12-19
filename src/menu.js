@@ -7,6 +7,8 @@
 // The day of the week, always at the top of the screen (src/days.js).
 //
 // Menu button (bottom-left) opening a small settings card:
+// - Game: Boer Johan (this one) or Boer Pietman, another game to come (for
+//   now a card saying so, and back to Boer Johan).
 // - Install app: Chrome's real install prompt when available; otherwise how
 //   to install (and, on Android, a button to open the game in Chrome, since
 //   in-app browsers such as a link opened from a chat app can't install).
@@ -401,13 +403,33 @@ export function setupMenu({ onNewGame, onDay }) {
       ['subtle', t({ af: 'Subtiel', en: 'Subtle' })],
       ['explicit', t({ af: 'Duidelik', en: 'Explicit' })],
     ]);
+    // which game: this one, or Boer Pietman (still to come)
+    const johan = el('button', { type: 'button', textContent: 'Boer Johan' });
+    johan.setAttribute('aria-pressed', 'true');
+    const pietman = el('button', { type: 'button', textContent: 'Boer Pietman' });
+    pietman.setAttribute('aria-pressed', 'false');
+    pietman.onclick = () => {
+      closeMenu();
+      comingSoon();
+    };
+    const games = el('div', { className: 'setting' }, el('span', { textContent: t({ af: '🎮 Speletjie', en: '🎮 Game' }) }), el('div', { className: 'seg' }, johan, pietman));
     const close = el('button', { type: 'button', className: 'btn secondary', textContent: t({ af: 'Maak toe', en: 'Close' }) });
     close.onclick = closeMenu;
     const day = dayName();
     const today = el('p', { className: 'today', textContent: t({ af: `Vandag is dit ${day.af}`, en: `Today is ${day.en}` }) });
     // the day's farm work, ticked off as it's done
     chores().forEach(j => today.append(el('br'), `${j.done ? '✅' : '⬜'} ${t(j.text)}`));
-    menu = overlay('menu', el('h2', { textContent: 'Farm Walk' }), today, el('div', { className: 'menu-buttons' }, installBtn, shareBtn, updateBtn, newBtn, language, hints, close));
+    menu = overlay('menu', el('h2', { textContent: 'Farm Walk' }), today, el('div', { className: 'menu-buttons' }, games, installBtn, shareBtn, updateBtn, newBtn, language, hints, close));
+  }
+
+  // Boer Pietman, the other game: not here yet.
+  function comingSoon() {
+    const back = el('button', { type: 'button', className: 'btn primary', textContent: t({ af: '← Terug na Boer Johan', en: '← Back to Boer Johan' }) });
+    const card = overlay('pietman',
+      el('h2', { textContent: '🚜 Boer Pietman' }),
+      el('p', { textContent: t({ af: 'Kom binnekort! Boer Pietman se plaas word nog gebou.', en: "Coming soon! Boer Pietman's farm is still being built." }) }),
+      el('div', { className: 'menu-buttons' }, back));
+    back.onclick = () => card.remove();
   }
 
   button.onclick = () => {
