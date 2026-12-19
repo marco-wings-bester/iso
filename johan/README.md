@@ -170,8 +170,8 @@ a separate game, in `pietman/`: see the top README):
 
 ```sh
 npm install
-npm run dev:johan   # http://localhost:3000/iso/
-npm run build       # both games: this one into dist/, Boer Pietman into dist/pietman/
+npm run dev:johan   # http://localhost:3000/iso/johan/
+npm run build       # both games: this one into dist/johan/, Boer Pietman into dist/pietman/
 ```
 
 ## Walkable area

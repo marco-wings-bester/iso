@@ -7,18 +7,24 @@ GitHub Pages, which puts both on one site:
 
 | Game | Folder | Address |
 | --- | --- | --- |
-| **Boer Johan** (Farm Walk): the story-driven week on the farm, the beach and the town | [`johan/`](johan/README.md) | https://marco-wings-bester.github.io/iso/ |
+| **Boer Johan** (Farm Walk): the story-driven week on the farm, the beach and the town | [`johan/`](johan/README.md) | https://marco-wings-bester.github.io/iso/johan/ |
 | **Boer Pietman**: a Karoo farm in isometric pixel art, all rendered in Blender | [`pietman/`](pietman/README.md) | https://marco-wings-bester.github.io/iso/pietman/ |
 
 ```
 npm install
 npm run dev:johan      # or: npm run dev
 npm run dev:pietman
-npm run build          # both, into dist/ (Boer Pietman into dist/pietman/)
+npm run build          # both: dist/johan/, dist/pietman/, and site/ at the top
 ```
 
 Nothing in one folder is used by the other: each has its own copies of the
 little helpers they have in common (walking, speech bubbles, the menu), so a
 change to one game never touches the other. On the site they keep apart too:
 each game's service worker, offline cache and saved data (localStorage) go by
-its own names, and Boer Johan's service worker leaves `pietman/` alone.
+its own names. Neither game's address is inside the other's, so a phone
+installs them as two apps.
+
+`site/` is the site's top (`/iso/`), where Boer Johan used to be: its page
+sends the old address on to `johan/` (Johan's install file keeps the old
+app's id, so an app installed from there updates to the new address), and
+its service worker replaces Johan's old one there once and unregisters.

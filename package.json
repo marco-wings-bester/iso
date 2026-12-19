@@ -5,7 +5,7 @@
     "dev": "vite johan",
     "dev:johan": "vite johan",
     "dev:pietman": "vite pietman",
-    "build": "vite build johan && vite build pietman",
+    "build": "rm -rf dist && vite build johan && vite build pietman && cp site/* dist/",
     "preview": "vite preview --outDir dist"
   },
   "dependencies": {
