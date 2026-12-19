@@ -41,14 +41,14 @@ ROOT = Path(__file__).resolve().parent.parent
 WHAT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'gate'
 PREVIEW = '--preview' in sys.argv
 OUT = Path(sys.argv[sys.argv.index('--out') + 1]) if '--out' in sys.argv else None
-BASE_W, BASE_H = 640, 960       # pixel-art pixels (the picture is saved at this size: the game
-                                # shows it blown up, a pixel to a block of the screen's pixels)
+BASE_W, BASE_H = 288, 576       # pixel-art pixels (the picture is saved at this size: the game
+                                # shows it all, filling a phone's screen, blown up sharp-edged)
 PX = 1                          # picture px per pixel
 SS = 1 if PREVIEW else 2
 ELEV = 30.0                     # the camera's slant above the ground: lines along the ground at
                                 # 45° (the buildings, the fence) come out at 2:1, isometric pixel art
-M_PER_PX = 0.045                # (about 22 pixels a metre: he's some 38 pixels tall)
-R = random.Random({'gate': 3, 'house': 5, 'sprite': 7}[WHAT])
+M_PER_PX = 0.06                 # (about 17 pixels a metre: he's some 28 pixels tall)
+R = random.Random({'gate': 3, 'house': 5, 'bridge': 9, 'sprite': 7}[WHAT])
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -201,7 +201,7 @@ def tree(name, x, y, s=1.0):
     b.done()
 
 
-def scatter(region_ok, n_tufts=4200, n_purple=70, n_succ=45, n_bush=55, seed_off=0):
+def scatter(region_ok, n_tufts=1300, n_purple=24, n_succ=16, n_bush=18, seed_off=0, xr=10, yr=(-37, 37), k=1.25):
     """Veld all over: dry grass tufts (ground: walkable), shrubs (not)."""
     tufts = Batch('tufts', DRYGRASS(), ground=True, walk=True)
     tufts2 = Batch('tufts2', DRYGRASS2(), ground=True, walk=True)
@@ -213,24 +213,24 @@ def scatter(region_ok, n_tufts=4200, n_purple=70, n_succ=45, n_bush=55, seed_off
     def free(x, y, d):
         return region_ok(x, y) and all(math.hypot(x - px, y - py) > d for px, py in placed)
     for _ in range(n_tufts):
-        x, y = R.uniform(-20, 20), R.uniform(-46, 46)
+        x, y = R.uniform(-xr, xr), R.uniform(*yr)
         if region_ok(x, y, tuft=True):
-            tuft(tufts if R.random() < 0.6 else tufts2, x, y, 0.8 + R.random() * 0.7)
+            tuft(tufts if R.random() < 0.6 else tufts2, x, y, (0.8 + R.random() * 0.7) * k)
     for kind, n, d in (('p', n_purple, 1.6), ('s', n_succ, 1.3), ('b', n_bush, 1.8)):
         for _ in range(n * 6):
             if n <= 0:
                 break
-            x, y = R.uniform(-19, 19), R.uniform(-45, 45)
+            x, y = R.uniform(-xr + 0.5, xr - 0.5), R.uniform(yr[0] + 1, yr[1] - 1)
             if not free(x, y, d):
                 continue
             placed.append((x, y))
             n -= 1
             if kind == 'p':
-                purple_bush(stems, flowers, x, y, 0.9 + R.random() * 0.5)
+                purple_bush(stems, flowers, x, y, (0.9 + R.random() * 0.5) * k)
             elif kind == 's':
-                succulent(succ, x, y, 0.8 + R.random() * 0.5)
+                succulent(succ, x, y, (0.8 + R.random() * 0.5) * k)
             else:
-                bush(bushes, x, y, 0.8 + R.random() * 0.5)
+                bush(bushes, x, y, (0.8 + R.random() * 0.5) * k)
     for b in (tufts, tufts2, stems, flowers, succ, bushes):
         b.done()
     return placed
@@ -424,7 +424,7 @@ def farmhouse(x, y, yaw):
     root.location = (x, y, 0)
     root.rotation_euler = Euler((0, 0, math.radians(yaw)))
     P = dict(parent=root)
-    W2, D, H = 5.0, 6.0, 3.2          # half width, depth, wall height (front at y = 0, facing -y)
+    W2, D, H = 4.0, 5.5, 3.1          # half width, depth, wall height (front at y = 0, facing -y)
     box('hbody', -W2, W2, 0, D, 0, H, SANDSTONE(), **P)
     RH = 2.8                          # the ridge, above the eaves
     # its gable ends (the ridge runs across, along x)
@@ -452,13 +452,13 @@ def farmhouse(x, y, yaw):
     for (yy0, yy1) in ((-2.95, -0.1),):
         for xx in (-W2 - 0.25, W2 + 0.25):
             rails.box(xx - 0.07, xx + 0.07, yy0, yy1, 1.4, 1.5)
-    rails.done()
+    rails.done().parent = root
     for k in range(3):
         box(f'step{k}', -1.3, 1.3, -3.0 - 0.45 * (k + 1), -3.0 - 0.45 * k, 0, 0.55 - 0.18 * (k + 1) + 0.18, DECK(), **P)
     # door and windows on the front, and one at the side
     box('doorframe', -0.62, 0.62, -0.06, 0, 0.55, 2.75, FRAMEW(), **P)
     box('door', -0.5, 0.5, -0.08, -0.04, 0.55, 2.65, WOODW(), **P)
-    for wx in (-3.6, 3.6):
+    for wx in (-2.6, 2.6):
         box(f'wf{wx}', wx - 0.75, wx + 0.75, -0.06, 0, 1.15, 2.65, FRAMEW(), **P)
         box(f'wg{wx}', wx - 0.62, wx + 0.62, -0.08, -0.05, 1.27, 2.53, GLASSW(), **P)
         box(f'wm{wx}', wx - 0.03, wx + 0.03, -0.09, -0.06, 1.27, 2.53, FRAMEW(), **P)
@@ -469,6 +469,20 @@ def farmhouse(x, y, yaw):
     # chimney
     box('chim', W2 - 2.0, W2 - 1.2, D / 2 + 0.3, D / 2 + 1.1, H, H + RH + 1.0, SANDSTONE(), **P)
     box('chimcap', W2 - 2.1, W2 - 1.1, D / 2 + 0.2, D / 2 + 1.2, H + RH + 1.0, H + RH + 1.15, STONEP(), **P)
+    # on the stoep: a bench along the wall on the right, a green crate on its
+    # front right corner; by the left gable, a shelf with a grey metal can
+    box('benchseat', 1.4, 3.4, -0.75, -0.3, 0.95, 1.02, WOODW(), **P)
+    box('benchback', 1.4, 3.4, -0.3, -0.24, 1.02, 1.5, WOODW(), **P)
+    for bx in (1.5, 3.3):
+        box(f'benchleg{bx}', bx - 0.05, bx + 0.05, -0.7, -0.35, 0.55, 0.95, WOODW(), **P)
+    box('crate', W2 - 0.95, W2 - 0.25, -2.7, -2.05, 0.55, 1.05, mat('crate', '#4e8a44', pattern='stripes', scale=12, dark='#3a6a34'), **P)
+    box('shelf', -W2 - 0.75, -W2 - 0.05, 0.6, 1.6, 0.9, 0.98, WOODW(), **P)
+    for (sx, sy) in ((-W2 - 0.7, 0.65), (-W2 - 0.7, 1.55)):
+        box(f'shelfleg{sy}', sx - 0.04, sx + 0.04, sy - 0.04, sy + 0.04, 0, 0.9, WOODW(), **P)
+    can = mat('can', '#9aa0a8', rough=0.35, noise=0.3, scale=6, dark='#7a8088')
+    cylinder('can', 0.22, 0.98, 1.5, -W2 - 0.4, 1.1, can, n=14, **P)
+    cylinder('canlid', 0.16, 1.5, 1.6, -W2 - 0.4, 1.1, can, n=12, **P)
+    box('canspout', -W2 - 0.2, -W2 + 0.05, 1.07, 1.13, 1.2, 1.28, can, **P)
     # a corrugated water tank on a stand, at the side
     tx, ty = -W2 - 1.9, D - 1.5
     for (ax, ay) in ((-0.8, -0.8), (0.8, -0.8), (-0.8, 0.8), (0.8, 0.8)):
@@ -482,21 +496,10 @@ def farmhouse(x, y, yaw):
 # ── The places ──────────────────────────────────────────────────────────────
 
 
-def place_gate():
-    """Die hek: the farm road comes up from the bottom (from the house) to the
-    wooden gate in the fence, his bakkie parked on it; the hills beyond. The
-    fence runs on the diagonal (isometric)."""
-    aim((0, 4, 0))
-    mesh_obj('ground', [(-80, -80, 0), (80, -80, 0), (80, 30, 0), (-80, 30, 0)], [(0, 1, 2, 3)], SAND(), ground=True, walk=True)
-    # the hills beyond: low and rolling, the sky above them
-    hills(28, [(-30, 32, 3, 1.0), (-12, 33, 3.5, 1.3), (6, 32, 3, 1.0), (22, 33, 3.5, 1.3),
-               (-34, 38, 5, 3.2), (-16, 39.5, 5, 4.0), (0, 38, 5, 3.0), (16, 39.5, 5, 4.2), (32, 38, 5, 3.4)], y1=41)
-    GC = Vector((1.5, 16.0))                      # the gate's middle
-    u = Vector((math.cos(math.radians(45)), math.sin(math.radians(45))))   # along the fence
-    n = Vector((u.y, -u.x))                       # out from it, towards us
-    # the road: two ruts from the bottom up to the gate, and on through it
-    road = smooth([(3, -46), (1, -34), (-3, -22), (1, -10), (4, -1), tuple(GC + n * 8), tuple(GC + n * 3),
-                   tuple(GC - n * 3), tuple(GC - n * 9)], steps=8)
+def road_with_ruts(pts, name='road', stones=True):
+    """A two-track farm road along pts (walkable): ruts on a sandy bed, stones
+    along part of it."""
+    road = smooth(pts, steps=8)
     for side in (-0.7, 0.7):
         rut = []
         for i, p in enumerate(road):
@@ -504,67 +507,202 @@ def place_gate():
             o = road[max(i - 1, 0)]
             d = Vector((q[0] - o[0], q[1] - o[1])).normalized()
             rut.append((p[0] - d.y * side, p[1] + d.x * side))
-        strip(f'rut{side}', rut, 0.7, 0.015, TRACK(), ground=True, walk=True)
-    strip('roadbed', road, 3.4, 0.008, mat('roadbed', '#cca06a', noise=0.5, scale=1.0, dark='#b88c5a'), ground=True, walk=True)
-    path_stones(road[: len(road) // 2], 3.6, every=0.55)
+        strip(f'{name}rut{side}', rut, 0.7, 0.015, TRACK(), ground=True, walk=True)
+    strip(f'{name}bed', road, 3.4, 0.008, mat(f'{name}bed', '#cca06a', noise=0.5, scale=1.0, dark='#b88c5a'), ground=True, walk=True)
+    if stones:
+        path_stones(road[: len(road) // 2], 3.6, every=0.55)
+    return road
 
-    # the fence on the diagonal, the gate in it (closed), the bakkie on the road before it
-    def fence_and_gate():
-        fence('fenceL', (-34, 0), (-2.3, 0))
-        gate(-2.3, 2.3, 0)
-        fence('fenceR', (2.3, 0), (17, 0))
-    rotated('fenceline', GC, 45, fence_and_gate)
-    BK = GC + n * 5.2
-    bakkie(BK.x, BK.y, -135)                      # (its nose to the gate)
-    tree('tree', -8.5, 1.0, 1.1)
-    stand = GC + n * 5.0 + u * 2.8
 
-    def ok(x, y, tuft=False):
-        if near(road, x, y, 2.2 if tuft else 3.2) or y > 29:
-            return False
-        off = abs((Vector((x, y)) - GC).dot(n))   # (how far from the fence line)
-        if off < (0.5 if tuft else 1.2):
-            return False
-        if (Vector((x, y)) - BK).length < 4.0 or math.hypot(x + 8.5, y - 1) < 3:
-            return False
-        return True
-    scatter(ok)
-    return {'start': tuple(stand), 'bakkie': tuple(BK), 'road_bottom': (3, -43), 'gate': tuple(GC)}
+def far_hills():
+    """The ground ends a little way off, and low golden hills rise beyond,
+    the sky above them."""
+    mesh_obj('ground', [(-80, -80, 0), (80, -80, 0), (80, 26, 0), (-80, 26, 0)], [(0, 1, 2, 3)], SAND(), ground=True, walk=True)
+    hills(24, [(-22, 26.5, 2.5, 0.6), (-8, 27, 3, 0.8), (6, 26.5, 2.5, 0.6), (20, 27, 3, 0.8),
+               (-26, 29, 4, 1.6), (-12, 29.5, 4, 2.0), (2, 29, 4, 1.5), (16, 29.5, 4, 2.1), (30, 29, 4, 1.7)], y1=30)
 
 
 def place_house():
-    """Die opstal: the stone path comes down from the top (from the road),
-    round to the farmhouse's stoep steps; the house turned on the diagonal."""
+    """A: die opstal. The house at the top, its stoep and steps facing us
+    (down-left); the stone path from the steps straight down and off the
+    bottom (to the bakkie and the gate)."""
     aim((0, 0, 0))
     mesh_obj('ground', [(-80, -80, 0), (80, -80, 0), (80, 120, 0), (-80, 120, 0)], [(0, 1, 2, 3)], SAND(), ground=True, walk=True)
-    HX, HY, HYAW = 1.0, -3.0, 45
+    HX, HY, HYAW = -0.7, 12.0, -45
     farmhouse(HX, HY, HYAW)
     rot = Matrix.Rotation(math.radians(HYAW), 4, 'Z')
-    steps = Matrix.Translation((HX, HY, 0)) @ rot @ Vector((0, -4.6, 0))
+    at = lambda lx, ly, z=0: tuple(Matrix.Translation((HX, HY, 0)) @ rot @ Vector((lx, ly, z)))
+    steps = Vector(at(0, -4.6))
     front = rot @ Vector((0, -1, 0))
-    path = smooth([(-4, 46), (-2, 36), (5, 24), (9, 12), (12, 2), (12.5, -7), tuple((steps + front * 6.5).xy), tuple((steps + front * 3.0).xy), tuple((steps + front * 0.6).xy)], steps=8)
-    strip('path', path, 2.4, 0.01, PATHM(), ground=True, walk=True)
-    # stepping stones set in it
+    path = smooth([tuple((steps + front * 0.6).xy), tuple((steps + front * 2.6).xy), (-5.0, 1.0), (-2.5, -9), (0.5, -19), (1.0, -28), (0.0, -37)], steps=8)
+    strip('path', path, 2.2, 0.01, PATHM(), ground=True, walk=True)
     b = Batch('pathstones', STONEP(), ground=True, walk=True)
     for i, p in enumerate(path[:-1]):
         for k in range(2):
             if R.random() < 0.85:
-                b.ball((p[0] + R.uniform(-0.8, 0.8), p[1] + R.uniform(-0.6, 0.6), 0.02), 0.22 + R.random() * 0.12, squash=0.3, seed=i * 5 + k, n=0)
+                b.ball((p[0] + R.uniform(-0.75, 0.75), p[1] + R.uniform(-0.6, 0.6), 0.02), 0.24 + R.random() * 0.12, squash=0.3, seed=i * 5 + k, n=0)
     b.done()
-    tree('tree', -9, 14, 1.2)
+    tree('tree', 6.0, -4.0, 1.0)
 
     def ok(x, y, tuft=False):
-        if near(path, x, y, 1.8 if tuft else 2.8):
+        if near(path, x, y, 1.6 if tuft else 2.6):
             return False
-        # (not in the house, nor right up against it)
         loc = Matrix.Rotation(math.radians(-HYAW), 3, 'Z') @ Vector((x - HX, y - HY, 0))
-        if -9.0 < loc.x < 6.3 and -5.2 < loc.y < 7.5:
+        if -7.2 < loc.x < 5.2 and -5.0 < loc.y < 7.2:
             return False
-        if math.hypot(x + 9, y - 14) < 3:
+        if math.hypot(x - 6, y + 4) < 2.6:
             return False
         return True
     scatter(ok)
-    return {'steps': (steps.x, steps.y), 'path_top': (-4, 43)}
+    return {'steps': tuple((steps + front * 1.2).xy) + (0,), 'exit_bottom': (0.0, -34.0, 0), 'in_bottom': (0.6, -27.0, 0),
+            'crate': at(3.6, -2.4, 0.8), 'can': at(-4.4, 1.1, 1.3), 'bench': at(2.4, -0.5, 1.2), 'house': at(0, 2.5, 3.0)}
+
+
+def place_gate():
+    """B: die bakkie en die plaashek. Hills at the top; the fence on the
+    diagonal, the wooden gate in it (closed); the bakkie parked on the road
+    just left of it, nose down the road. The road comes in at the top right,
+    along the fence (from the house), and winds off the bottom (to the
+    bridge)."""
+    aim((0, 0, 0))
+    far_hills()
+    GC = Vector((1.5, 14.0))
+    u = Vector((math.cos(math.radians(45)), math.sin(math.radians(45))))
+    n = Vector((u.y, -u.x))
+    BK = GC - u * 4.5 + n * 2.5
+    road = road_with_ruts([(-2, -37), (-4, -25), (-1, -13), (-3, -3), (-2.0, 4.0), tuple(BK), tuple(GC + n * 2.6 + u * 1.5),
+                           tuple(GC + n * 2.6 + u * 5), tuple(GC + n * 2.6 + u * 10)])
+
+    def fence_and_gate():
+        fence('fenceL', (-14, 0), (-2.3, 0))
+        gate(-2.3, 2.3, 0)
+        fence('fenceR', (2.3, 0), (16, 0))
+    rotated('fenceline', GC, 45, fence_and_gate)
+    bakkie(BK.x, BK.y, -45)                        # (its nose down the road)
+    tree('tree', 6.0, -1.0, 1.0)
+
+    def ok(x, y, tuft=False):
+        if near(road, x, y, 2.0 if tuft else 3.0) or y > 25:
+            return False
+        if abs((Vector((x, y)) - GC).dot(n)) < (0.5 if tuft else 1.2):
+            return False
+        if (Vector((x, y)) - BK).length < 3.8 or math.hypot(x - 6, y + 1) < 2.6:
+            return False
+        return True
+    scatter(ok)
+    side = GC + n * 2.6 + u * 2.6
+    return {'start': tuple((BK + u * 2.6 - n * 0.3)) + (0,), 'exit_bottom': (-2.0, -34.0, 0), 'in_bottom': (-3.6, -26.0, 0),
+            'exit_right': (8.3, side.y + (8.3 - side.x), 0), 'in_right': (5.6, side.y + (5.6 - side.x), 0),
+            'bakkie': tuple(BK) + (1.0,), 'gate': tuple(GC) + (0.8,)}
+
+
+def stream(pts, width=2.6, clear=None):
+    """A shallow, clear stream over stones between rocky banks (not walkable:
+    only the bridge crosses it)."""
+    bed = mat('streambed', '#9c907a', noise=0.6, scale=3, dark='#7c705c')
+    water = mat('water', '#7ab4c8', rough=0.08, noise=0.4, scale=2, dark='#5a94ac', emit=('#9ad0e0', 0.08))
+    strip('streambed', pts, width, 0.012, bed, ground=True)
+    strip('water', pts, width * 0.6, 0.03, water, ground=True)
+    rocks = Batch('banks', STONEP())
+    pebbles = Batch('pebbles', STONEP(), ground=True)
+    for i, p in enumerate(pts[:-1]):
+        q = pts[i + 1]
+        d = Vector((q[0] - p[0], q[1] - p[1]))
+        if d.length == 0:
+            continue
+        nrm = Vector((-d.y, d.x)).normalized()
+        for side in (-1, 1):
+            o = Vector(p) + nrm * side * (width / 2 + 0.1)
+            if R.random() < 0.55 and not (clear and (o - clear).length < 3.6):
+                rocks.ball((o.x, o.y, 0.1), 0.3 + R.random() * 0.35, squash=0.6, seed=i * 3 + side, n=0)
+            o2 = Vector(p) + nrm * side * R.uniform(0, width * 0.4)
+            pebbles.ball((o2.x, o2.y, 0.02), 0.12 + R.random() * 0.1, squash=0.4, seed=i * 7 + side, n=0)
+    rocks.done()
+    pebbles.done()
+
+
+def bridge(at, yaw, span=4.6, width=2.2):
+    """A wooden footbridge: a plank deck (walkable) a little up off the
+    ground, a railing each side."""
+    def build():
+        deck = Batch('deck', DECK(), ground=True, walk=True)
+        for k, t in enumerate(np.arange(-span / 2, span / 2, 0.32)):
+            deck.box(-width / 2, width / 2, t, t + 0.28, 0.25, 0.33 + (0.02 if k % 3 == 0 else 0))
+        # (ramps of earth up to it at each end)
+        deck.box(-width / 2, width / 2, -span / 2 - 0.6, -span / 2, 0.0, 0.12)
+        deck.box(-width / 2, width / 2, span / 2, span / 2 + 0.6, 0.0, 0.12)
+        deck.done()
+        rails = Batch('railsb', WOODW())
+        for sx in (-width / 2 - 0.05, width / 2 + 0.05):
+            for t in np.linspace(-span / 2, span / 2, 4):
+                rails.box(sx - 0.07, sx + 0.07, t - 0.07, t + 0.07, 0.0, 1.15)
+            rails.box(sx - 0.06, sx + 0.06, -span / 2, span / 2, 1.0, 1.12)
+            rails.box(sx - 0.05, sx + 0.05, -span / 2, span / 2, 0.6, 0.68)
+        rails.done()
+    rotated('bridge', at, yaw, build)
+
+
+def signpost(at, yaw):
+    """A wooden signpost, its arrow board pointing right (along its +x)."""
+    def build():
+        cylinder('signpole', 0.09, 0, 1.9, 0, 0, POST(), n=8)
+        mesh_obj('signboard', [(-0.6, -0.04, 1.35), (0.5, -0.04, 1.35), (0.85, -0.04, 1.57), (0.5, -0.04, 1.8), (-0.6, -0.04, 1.8),
+                               (-0.6, 0.04, 1.35), (0.5, 0.04, 1.35), (0.85, 0.04, 1.57), (0.5, 0.04, 1.8), (-0.6, 0.04, 1.8)],
+                 [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5), (0, 5, 6, 1), (1, 6, 7, 2), (2, 7, 8, 3), (3, 8, 9, 4), (4, 9, 5, 0)], WOODW())
+        box('signarrow', -0.35, 0.45, -0.07, -0.045, 1.54, 1.61, mat('signpaint', '#3a2614'))
+    rotated('signpost', at, yaw, build)
+
+
+def place_bridge():
+    """C: die bruggie en die padwyser. The road comes down from the hills at
+    the top (from the gate), over a wooden footbridge across a clear stream,
+    and on down past a wooden signpost pointing right (to the chicken run)
+    and a farm gate in a fence, off at the bottom left. Beyond the stream, on
+    the right, a fence with a slanted brace at its corner post."""
+    aim((0, 0, 0))
+    far_hills()
+    water_pts = smooth([(-14, -4.0), (-6, -2.5), (0, 0.5), (6, 3.0), (14, 4.0)], steps=8)
+    BR = Vector((-0.4, 0.1))                        # (the bridge's middle, on the stream)
+    stream(water_pts, clear=BR)
+    road = road_with_ruts([(-0.5, 25), (-3.5, 18), (-3.0, 10), (-1.4, 4.5), tuple(BR), (0.6, -4.5), (1.2, -12), (-0.5, -21),
+                           (-3.5, -28), (-6.5, -37)])
+    bridge(BR, -18)
+    SP = Vector((3.4, -16.5))
+    signpost(SP, 0)
+
+    # the farm gate at the bottom right, in a fence running off to the right
+    GG = Vector((4.0, -27.0))
+
+    def low_fence():
+        fence('fenceG', (2.3, 0), (14, 0))
+        gate(-2.3, 2.3, 0)
+    rotated('gatefence', GG, 30, low_fence)
+    # beyond the stream, on the right: a fence, a brace slanting up to its corner post
+    CP = Vector((3.2, 10.5))
+
+    def brace_fence():
+        fence('fenceB', (0, 0), (14, 0))
+        b = Batch('brace', POST())
+        g = bmesh.ops.create_cube(b.bm, size=1.0)
+        ln = math.hypot(1.6, 1.2)
+        bmesh.ops.transform(b.bm, verts=g['verts'], matrix=Matrix.Translation((0.8, 0, 0.6)) @ Matrix.Rotation(-math.atan2(1.2, 1.6), 4, 'Y') @ Matrix.Diagonal((ln, 0.1, 0.1, 1)))
+        b.done()
+    rotated('bracefence', CP, 35, brace_fence)
+    tree('tree', -6.0, 12.0, 0.9)
+    tree('tree2', 6.5, -6.0, 1.0)
+
+    def ok(x, y, tuft=False):
+        if near(road, x, y, 2.0 if tuft else 3.0) or y > 25:
+            return False
+        if near(water_pts, x, y, 1.9 if tuft else 2.6):
+            return False
+        if (Vector((x, y)) - SP).length < 1.0 or math.hypot(x + 6, y - 12) < 2.4 or math.hypot(x - 6.5, y + 6) < 2.6:
+            return False
+        return True
+    scatter(ok)
+    return {'start': (-1.0, 21.5, 0), 'exit_top': (-0.6, 24.0, 0), 'in_top': (-2.8, 18.0, 0),
+            'exit_bottom': (-5.8, -34.5, 0), 'in_bottom': (-4.2, -29.5, 0), 'exit_right': (8.2, -19.0, 0), 'in_right': (5.5, -18.5, 0),
+            'bridge': tuple(BR) + (0.6,), 'signpost': tuple(SP) + (1.6,), 'brace': tuple(CP) + (0.8,), 'stream': (-6.0, -2.5, 0.0)}
 
 
 # ── Rendering: the picture, and an index render for outlines and walking ────
@@ -745,8 +883,8 @@ def write_mask(idx, start_world, name, what, lift=None):
 
 # ── Boer Pietman: his model, walking ────────────────────────────────────────
 
-CELL_W, CELL_H = 40, 56   # a frame, in pixel-art pixels
-FEET = 50                 # the row his feet stand on
+CELL_W, CELL_H = 32, 44   # a frame, in pixel-art pixels
+FEET = 40                 # the row his feet stand on
 # (the order of the rows; three-quarter views, as isometric games have them:
 # never quite side on, so he never goes thin)
 DIRS = {'down': 20, 'left': -58, 'right': 58, 'up': 200}
@@ -853,8 +991,8 @@ if WHAT == 'sprite':
     scene.cycles.samples = 16
     render_sprite()
 
-if WHAT in ('gate', 'house'):
-    spots = place_gate() if WHAT == 'gate' else place_house()
+if WHAT in ('gate', 'house', 'bridge'):
+    spots = {'gate': place_gate, 'house': place_house, 'bridge': place_bridge}[WHAT]()
     bpy.context.view_layer.update()
     beauty, idx = render_two(BASE_W, BASE_H)
     art = pixel_art(beauty, idx)
@@ -870,6 +1008,6 @@ if WHAT in ('gate', 'house'):
     lift = np.where(solid, np.clip(np.round(z * math.cos(math.radians(ELEV)) / M_PER_PX), 1, 255), 0).astype(np.uint8)
     Image.fromarray(lift, 'L').save(dest / f'{WHAT}-front.png', optimize=True)
     print('picture saved')
-    write_mask(idx, (*next(iter(spots.values())), 0), WHAT, lift=lift, what={'gate': 'the veld, the farm road, round the bakkie', 'house': 'the veld and the path, round the house'}[WHAT])
+    write_mask(idx, next(iter(spots.values())), WHAT, lift=lift, what={'gate': 'the veld, the farm road, round the bakkie', 'house': 'the veld and the path, round the house', 'bridge': 'the veld, the road and the bridge, not the stream'}[WHAT])
     for k, v in spots.items():
-        print(f'{k}:', to_px((*v, 0)))
+        print(f'{k}:', to_px(v))
