@@ -1,53 +1,57 @@
 import Phaser from 'phaser';
 import Player from '../Player.js';
 import WalkGrid from '../WalkGrid.js';
-import { PLAYER_SPEED } from '../constants.js';
 import { UI } from '../screen.js';
 import { think } from '../bubble.js';
 import * as gateMask from './gateMask.js';
 import * as houseMask from './houseMask.js';
 
 // Boer Pietman: the other game (chosen in the menu, src/menu.js), on a Karoo
-// farm. Everything in it is rendered in Blender (scripts/render-pietman.py):
-// the places, one big picture each, with a baked walk mask, and Pietman
-// himself, a sprite sheet of 80×112 frames (rows down, left, right, up; four
-// steps each; his feet on row 100), already the size he is in the pictures.
+// farm, in isometric pixel art. Everything in it is rendered in Blender
+// (scripts/render-pietman.py), seen from 30° up, the buildings and fences
+// turned 45° so their lines run 2:1:
+// - each place, one picture at the pixel art's own size (a pixel each), with
+//   a baked walk mask, and a "front" layer: for each pixel of a thing (not
+//   the ground), how far below it on the picture its foot is. Where that foot
+//   is nearer us than his feet, the thing is drawn over him, so he walks
+//   behind the house, the bakkie, the fence and the bushes;
+// - Pietman himself: a sprite sheet of 40×56 frames (rows down, left, right,
+//   up; four steps each; his feet on row 50).
+// The picture is shown blown up a whole number of times, sharp-edged, a block
+// of the screen's pixels to each of its pixels, and the camera follows him.
 //
 // Places so far: the farm gate (where his bakkie stands) and, down the farm
-// road, the farmhouse. A place's picture covers the screen, centred, as in
-// Boer Johan; the road leaves at an edge and takes him to the other place.
-// Where he is is kept (localStorage), so he comes back there.
+// road off the bottom of it, the farmhouse. Where he is is kept
+// (localStorage), so he comes back there.
 
 const SAVE = 'boer-pietman';
 const FADE_MS = 250;
-const FRAME_W = 80;
-const FRAME_H = 112;
-const FEET = 100;
+const FRAME_W = 40;
+const FRAME_H = 56;
+const FEET = 50;
+const SPEED = 50; // picture px a second (about 2 m/s)
 const DIRS = ['down', 'left', 'right', 'up'];
-// drawn a bit bigger than life in the pictures, so he's easy to see on a phone
-const SIZE = 1.4;
 const TURN = { top: 'down', bottom: 'up', left: 'right', right: 'left' };
+const NEAREST = Phaser.Textures.FilterMode.NEAREST;
 
 const PLACES = {
   gate: {
-    file: 'gate.jpg',
     grid: WalkGrid.fromMask(gateMask),
     name: { af: 'Die plaashek', en: 'The farm gate' },
-    home: { x: 514, y: 1084 },
-    exits: { house: { side: 'bottom', near: 780, to: 'house', from: 'gate' } },
+    home: { x: 476, y: 364 },
+    exits: { house: { side: 'bottom', near: 362, to: 'house', from: 'gate' } },
     things: [
-      { x: 230, y: 900, w: 240, h: 170, text: { af: 'My ou bakkie. Driehonderdduisend kilometer, en sy loop nog soos ’n horlosie.', en: 'My old bakkie. Three hundred thousand kilometres, and she still runs like a clock.' } },
-      { x: 600, y: 760, w: 260, h: 150, text: { af: 'Die plaashek. Toemaak agter jou, anders loop die skape tot in die dorp.', en: 'The farm gate. Close it behind you, or the sheep walk all the way to town.' } },
+      { x: 375, y: 330, w: 120, h: 85, text: { af: 'My ou bakkie. Driehonderdduisend kilometer, en sy loop nog soos ’n horlosie.', en: 'My old bakkie. Three hundred thousand kilometres, and she still runs like a clock.' } },
+      { x: 310, y: 298, w: 64, h: 66, text: { af: 'Die plaashek. Toemaak agter jou, anders loop die skape tot in die dorp.', en: 'The farm gate. Close it behind you, or the sheep walk all the way to town.' } },
     ],
   },
   house: {
-    file: 'house.jpg',
     grid: WalkGrid.fromMask(houseMask),
     name: { af: 'Die opstal', en: 'The farmhouse' },
-    home: { x: 919, y: 1667 },
-    exits: { gate: { side: 'top', near: 450, to: 'gate', from: 'house' } },
+    home: { x: 432, y: 562 },
+    exits: { gate: { side: 'top', near: 231, to: 'gate', from: 'house' } },
     things: [
-      { x: 720, y: 1150, w: 420, h: 450, text: { af: 'Tuis. Die stoep is die beste plek op aarde vir ’n koppie koffie.', en: 'Home. The stoep is the best place on earth for a cup of coffee.' } },
+      { x: 140, y: 310, w: 330, h: 200, text: { af: 'Tuis. Die stoep is die beste plek op aarde vir ’n koppie koffie.', en: 'Home. The stoep is the best place on earth for a cup of coffee.' } },
     ],
   },
 };
@@ -68,15 +72,29 @@ function save(data) {
   }
 }
 
+// a picture's pixels (RGBA, row by row)
+function pixels(img) {
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  return ctx.getImageData(0, 0, img.width, img.height).data;
+}
+
 export default class PietmanScene extends Phaser.Scene {
   constructor() {
     super({ key: 'Pietman' });
+    this.layers = {}; // per place: { pic, front } pixels, read once
   }
 
   preload() {
     const base = `${import.meta.env.BASE_URL}assets/pietman/`;
     this.load.spritesheet('pietman', `${base}pietman.png`, { frameWidth: FRAME_W, frameHeight: FRAME_H });
-    Object.entries(PLACES).forEach(([key, p]) => this.load.image(`pietman-${key}`, `${base}${p.file}`));
+    Object.keys(PLACES).forEach((key) => {
+      this.load.image(`pietman-${key}`, `${base}${key}.png`);
+      this.load.image(`pietman-${key}-front`, `${base}${key}-front.png`);
+    });
   }
 
   // data: { place, from } coming along a road, { place, at } after a resize,
@@ -88,23 +106,28 @@ export default class PietmanScene extends Phaser.Scene {
     this.place = place;
     save({ place: placeKey });
     this.makeAnims();
+    this.textures.get('pietman').setFilter(NEAREST);
 
-    const src = this.textures.get(`pietman-${placeKey}`).getSourceImage();
+    const tex = this.textures.get(`pietman-${placeKey}`);
+    tex.setFilter(NEAREST);
+    const src = tex.getSourceImage();
     const MW = src.width;
     const MH = src.height;
-    const { width: W, height: H } = this.scale;
-    const z = Math.max(W / MW, H / MH);
-    this.k = z;
-    const view = {
-      left: Math.max(0, (MW - W / z) / 2),
-      right: Math.min(MW, (MW + W / z) / 2),
-      top: Math.max(0, (MH - H / z) / 2),
-      bottom: Math.min(MH, (MH + H / z) / 2),
+    this.MW = MW;
+    this.MH = MH;
+    this.layers[placeKey] ??= {
+      pic: pixels(src),
+      front: pixels(this.textures.get(`pietman-${placeKey}-front`).getSourceImage()),
     };
-    this.view = view;
-    const bg = this.fit(`pietman-${placeKey}`);
-    this.add.image(0, 0, bg.key).setOrigin(0).setScale(bg.sx, bg.sy).setDepth(-1);
-    this.cameras.main.setZoom(z).centerOn(MW / 2, MH / 2).fadeIn(FADE_MS);
+    this.layer = this.layers[placeKey];
+    this.add.image(0, 0, tex.key).setOrigin(0).setDepth(-2);
+
+    // blown up a whole number of times (sharp pixels): some 340 of its pixels
+    // across a screen's worth (more on a big screen), never smaller than it
+    const { width: W, height: H } = this.scale;
+    const z = Math.max(2, Math.round(Math.sqrt(W * H) / 340), Math.ceil(W / MW), Math.ceil(H / MH));
+    const cam = this.cameras.main;
+    cam.setZoom(z).setBounds(0, 0, MW, MH).setRoundPixels(true).fadeIn(FADE_MS);
 
     const { grid } = place;
     // (the veld is walkable all over: a road leaves where it runs off the
@@ -112,32 +135,39 @@ export default class PietmanScene extends Phaser.Scene {
     const road = (name, inset) => {
       const { side, near } = place.exits[name];
       const p = {
-        top: { x: near, y: view.top + inset }, bottom: { x: near, y: view.bottom - inset },
-        left: { x: view.left + inset, y: near }, right: { x: view.right - inset, y: near },
+        top: { x: near, y: inset }, bottom: { x: near, y: MH - inset },
+        left: { x: inset, y: near }, right: { x: MW - inset, y: near },
       }[side];
       return grid.isWalkable(p.x, p.y) ? p : null;
     };
     this.ends = {};
-    Object.keys(place.exits).forEach((name) => { this.ends[name] = road(name, 12); });
+    Object.keys(place.exits).forEach((name) => { this.ends[name] = road(name, 4); });
     const entry = data.from && Object.keys(place.exits).find(n => place.exits[n].to === data.from);
 
-    const onScreen = p => p.x > view.left + 20 && p.x < view.right - 20 && p.y > view.top + 20 && p.y < view.bottom - 20;
-    const start = data.at && onScreen(data.at) ? data.at : (entry && road(entry, 30)) ?? place.home;
+    const start = data.at ?? (entry && road(entry, 10)) ?? place.home;
     this.player = new Player(this, {
       ...start,
       dir: entry ? TURN[place.exits[entry].side] : 'down',
       texture: 'pietman',
-      speed: PLAYER_SPEED * 1.6 * UI / z,
+      speed: SPEED,
       grid,
       markerScale: UI / z,
     });
-    this.player.sprite.setOrigin(0.5, FEET / FRAME_H).setScale(SIZE);
-    // a soft shadow under his feet
-    this.shadow = this.add.ellipse(start.x, start.y, 46 * SIZE, 16 * SIZE, 0x2a2014, 0.35).setDepth(start.y - 1);
+    this.player.sprite.setOrigin(0.5, FEET / FRAME_H);
+    cam.startFollow(this.player.sprite, true, 0.15, 0.15);
+    cam.centerOn(start.x, start.y);
+    this.shadow = this.add.image(start.x, start.y, this.shadowTexture()).setDepth(-1);
+    // what's in front of him, redrawn over him (`front`)
+    if (this.textures.exists('pietman-over')) this.textures.remove('pietman-over');
+    this.over = this.textures.createCanvas('pietman-over', FRAME_W, FRAME_H);
+    this.over.setFilter(NEAREST);
+    this.overImg = this.add.image(0, 0, 'pietman-over').setOrigin(0).setDepth(5e4);
+    this.overAt = null;
+
     this.armed = {};
     this.leaving = false;
     if (entry) {
-      const walkIn = road(entry, 420);
+      const walkIn = road(entry, 70);
       if (walkIn) this.player.walkTo(walkIn.x, walkIn.y);
     }
     if (!data.at) this.game.events.emit('location', { name: place.name });
@@ -155,7 +185,7 @@ export default class PietmanScene extends Phaser.Scene {
         think(this, this.player.sprite, thing.text);
         return;
       }
-      const near = Object.keys(this.ends).find(n => this.ends[n] && Math.hypot(this.ends[n].x - x, this.ends[n].y - y) < 120);
+      const near = Object.keys(this.ends).find(n => this.ends[n] && Math.hypot(this.ends[n].x - x, this.ends[n].y - y) < 30);
       const to = near ? this.ends[near] : { x, y };
       this.player.walkTo(to.x, to.y);
     });
@@ -172,40 +202,79 @@ export default class PietmanScene extends Phaser.Scene {
     if (this.anims.exists('pietman-walk-down')) return;
     DIRS.forEach((dir, row) => {
       const f = i => row * 4 + i;
-      this.anims.create({ key: `pietman-walk-${dir}`, frames: this.anims.generateFrameNumbers('pietman', { frames: [f(0), f(1), f(2), f(3)] }), frameRate: 8, repeat: -1 });
+      this.anims.create({ key: `pietman-walk-${dir}`, frames: this.anims.generateFrameNumbers('pietman', { frames: [f(0), f(1), f(2), f(3)] }), frameRate: 7, repeat: -1 });
       this.anims.create({ key: `pietman-idle-${dir}`, frames: [{ key: 'pietman', frame: f(0) }], frameRate: 1 });
     });
   }
 
-  // The picture redrawn once at the size it's shown, smoothly (as in Boer
-  // Johan's places: src/MapScene.js).
-  fit(key) {
-    const fitKey = `${key}@fit`;
-    if (this.textures.exists(fitKey)) this.textures.remove(fitKey);
-    const src = this.textures.get(key).getSourceImage();
-    const w = Math.max(1, Math.round(src.width * this.k));
-    const h = Math.max(1, Math.round(src.height * this.k));
-    const tex = this.textures.createCanvas(fitKey, w, h);
-    const ctx = tex.getContext();
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(src, 0, 0, w, h);
-    tex.refresh();
-    return { key: fitKey, sx: src.width / w, sy: src.height / h };
+  // a soft pixel-art shadow for under his feet
+  shadowTexture() {
+    const key = 'pietman-shadow';
+    if (this.textures.exists(key)) return key;
+    const w = 20;
+    const h = 7;
+    const t = this.textures.createCanvas(key, w, h);
+    const ctx = t.getContext();
+    const img = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const d = ((x + 0.5 - w / 2) / (w / 2)) ** 2 + ((y + 0.5 - h / 2) / (h / 2)) ** 2;
+        if (d > 1) continue;
+        const i = (y * w + x) * 4;
+        img.data.set([42, 32, 20, d < 0.45 ? 110 : 70], i);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    t.refresh();
+    t.setFilter(NEAREST);
+    return key;
+  }
+
+  // Redraw, over him, the pixels of things whose foot is nearer us than his.
+  front() {
+    const { player, layer, MW, MH } = this;
+    const x0 = Math.round(player.x) - FRAME_W / 2;
+    const y0 = Math.round(player.y) - FEET;
+    const feet = Math.round(player.y);
+    const at = `${x0},${y0}`;
+    if (at === this.overAt) return;
+    this.overAt = at;
+    const ctx = this.over.getContext();
+    const img = ctx.createImageData(FRAME_W, FRAME_H);
+    for (let j = 0; j < FRAME_H; j++) {
+      const Y = y0 + j;
+      if (Y < 0 || Y >= MH) continue;
+      for (let i = 0; i < FRAME_W; i++) {
+        const X = x0 + i;
+        if (X < 0 || X >= MW) continue;
+        const k = (Y * MW + X) * 4;
+        const lift = layer.front[k];
+        if (!lift || Y + lift <= feet) continue;
+        const o = (j * FRAME_W + i) * 4;
+        img.data[o] = layer.pic[k];
+        img.data[o + 1] = layer.pic[k + 1];
+        img.data[o + 2] = layer.pic[k + 2];
+        img.data[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    this.over.refresh();
+    this.overImg.setPosition(x0, y0);
   }
 
   update(_time, delta) {
     const { player } = this;
-    player.update(delta / 1000);
-    this.shadow.setPosition(player.x, player.y).setDepth(player.y - 1);
+    player.update(Math.min(delta, 50) / 1000);
+    this.shadow.setPosition(Math.round(player.x), Math.round(player.y));
+    this.front();
     if (this.leaving) return;
-    // near a road's end (once he's been off it a way): along it to the next place
+    // at a road's end (once he's been off it a way): along it to the next place
     const name = Object.keys(this.ends).find((n) => {
       const e = this.ends[n];
       if (!e) return false;
       const d = Math.hypot(e.x - player.x, e.y - player.y);
-      if (d > 250) this.armed[n] = true;
-      return this.armed[n] && d < 60;
+      if (d > 80) this.armed[n] = true;
+      return this.armed[n] && d < 14;
     });
     if (!name) return;
     const exit = this.place.exits[name];
