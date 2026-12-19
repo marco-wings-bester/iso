@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Farm Walk</title>
+  <!-- Boer Johan used to live here; he's in johan/ now (and Boer Pietman, a
+       game of his own, in pietman/). This page sends the old address, and the
+       app installed from it, on to Boer Johan; his install file keeps the old
+       app's id, so the installed app updates to the new address. -->
+  <link rel="manifest" href="johan/manifest.webmanifest" />
+  <meta http-equiv="refresh" content="0; url=johan/" />
+  <script>location.replace('johan/' + location.search + location.hash);</script>
+</head>
+<body style="background:#5a9e4a">
+  <p><a href="johan/">Boer Johan</a> · <a href="pietman/">Boer Pietman</a></p>
+</body>
+</html>

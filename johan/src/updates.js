@@ -76,7 +76,7 @@ export async function updateNow() {
   remember(build);
   try {
     // (this game's own: Boer Pietman, on the same site, keeps his)
-    if (window.caches) await Promise.all((await caches.keys()).filter(k => k.startsWith('farm-walk-')).map(k => caches.delete(k)));
+    if (window.caches) await Promise.all((await caches.keys()).filter(k => k.startsWith('boer-johan-')).map(k => caches.delete(k)));
   } catch {
     // reload anyway
   }

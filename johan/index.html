@@ -281,9 +281,9 @@
         try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
         var reload = function () { location.replace(location.pathname + '?v=' + Date.now()); };
         Promise.all([
-          // (only this game's: Boer Pietman, on the same site under pietman/, keeps his)
-          window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('farm-walk-') === 0; }).map(function (k) { return caches.delete(k); })); }) : 0,
-          navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.filter(function (r) { return !/\/pietman\/$/.test(r.scope); }).map(function (r) { return r.unregister(); })); }) : 0,
+          // (only this game's: Boer Pietman, on the same site, keeps his)
+          window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('boer-johan-') === 0; }).map(function (k) { return caches.delete(k); })); }) : 0,
+          navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.filter(function (r) { return /\/johan\/$/.test(r.scope); }).map(function (r) { return r.unregister(); })); }) : 0,
         ]).then(reload, reload);
       }
 
