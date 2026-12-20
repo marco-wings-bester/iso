@@ -2,36 +2,65 @@ import Phaser from 'phaser';
 import Player from './Player.js';
 import WalkGrid from './WalkGrid.js';
 import { UI } from './screen.js';
-import { think } from './bubble.js';
+import { think, FONT } from './bubble.js';
+import { t } from './i18n.js';
+import { createPietman, FRAME_H, FEET_Y } from './pietmanSprite.js';
 
 /* global __BUILD_ID__ */
 
 // Boer Pietman, on a Karoo farm. Each place is one still, painted picture
 // (public/assets/<place>.jpg, 720×1280), covering the screen, and he walks
-// about on it; a road off its edge takes him to the next place. Down the farm
-// road: the farmhouse, the bakkie at the farm gate, the windmill, the bridge.
-// Per place, by hand, on the picture:
+// about on it; a road off its edge (marked with an arrow) takes him to the
+// next place. Down the farm road: the farmhouse, the bakkie at the farm gate,
+// the windmill, the bridge. Per place, by hand, on the picture:
 // - where he can't walk (`blocks`: ellipses [x, y, rx, ry] round the feet of
-//   things, polygons, and fences as lines [x, y, ...] with a width), above
-//   the line `top` (the hills) neither;
+//   things, polygons, and fences as lines with a width), above the line
+//   `top` (the hills) neither;
 // - what he can walk behind (`fronts`): a cut-out of the picture (a polygon),
 //   drawn over him while his feet are above its foot line (`base`);
-// - the roads off the picture (`exits`) and what he says about things.
-// Pietman himself: a sprite sheet of 32×44 frames (rows down, left, right,
-// up, in three-quarter views; four steps each; his feet on row 40), rendered
-// in Blender (scripts/render-pietman.py), shown SCALE times.
-// Where he is is kept (localStorage), so he comes back there.
+// - the roads off the picture (`exits`) and what he thinks about things, on
+//   each day.
+// Pietman himself is pixel art drawn in code, like Boer Johan's farmer
+// (src/pietmanSprite.js).
+//
+// The story (per Pietman se plan), two days:
+// - Day 1, the good day: two fried eggs for breakfast, and his head is clear.
+//   Everything's in order; down the road to the signpost and right, to the
+//   chicken run, ends the day. That night the hens lay nothing.
+// - Day 2, no eggs, brain fog: he stumbles on his own step, forgets his keys
+//   (back to the house for them: they're in the crate), the gate bangs his
+//   knee, the wire by the brace post hangs slack… and at the signpost, the
+//   penny drops: he can't think without his eggs. Off to the chicken run.
+// Where he is and how far the story has got is kept (localStorage).
 
 const SAVE = 'boer-pietman';
 const FADE_MS = 250;
-const FRAME_W = 32;
-const FRAME_H = 44;
-const FEET = 40;
-const SCALE = 2.25; // picture px per sprite px (he's about as tall as the door, ~70 px)
-const SPEED = 90; // picture px a second
-const K = 4; // his sheet is blown up K times, sharp-edged, then shown smoothly: crisp at any size
+const SPEED = 135; // page px a second (Boer Johan walks at 120)
 const CELL = 8; // walk grid cells, picture px
-const DIRS = ['down', 'left', 'right', 'up'];
+const SIZE = 0.85; // his sheet is drawn 3 picture px a sprite px; shown a bit smaller: about as tall as a door
+const REACH = 40; // picture px from a road's end that take him off along it
+
+const STORY = {
+  morning: {
+    1: { af: 'Goeiemôre! Twee gebakte eiers in die maag — nou is ek reg vir enigiets. Eiers is breinkos, sê ek altyd.', en: 'Good morning! Two fried eggs in my stomach — now I’m ready for anything. Eggs are brain food, I always say.' },
+    2: { af: 'Geen eiers vanoggend nie… die henne het niks gelê nie. My kop voel soos pap.', en: 'No eggs this morning… the hens laid nothing. My head feels like porridge.' },
+  },
+  stumble: { af: 'Eina! Oor my eie trappie gestruikel. Sonder eiers is my voete ook deurmekaar.', en: 'Ouch! Tripped over my own step. Without eggs even my feet are muddled.' },
+  noKeys: { af: 'Sleutels… sleutels… hulle is nie in my sak nie! Ek het hulle seker by die huis gelos.', en: 'Keys… keys… they’re not in my pocket! I must have left them at the house.' },
+  noKeysRoad: { af: 'Wag — my sleutels! Ek kan nie die werf los sonder hulle nie. Terug huis toe…', en: 'Wait — my keys! I can’t leave the yard without them. Back to the house…' },
+  keysFound: { af: 'Hier is hulle! My sleutels, onder in die kissie. Hoe het hulle daar beland?', en: 'Here they are! My keys, at the bottom of the crate. How did they get there?' },
+  fog: { af: 'Regs, hoenderhok toe? Hoekom sal ek nou soontoe gaan… my kop is vol watte.', en: 'Right, to the chicken run? Why would I go there now… my head is full of cotton wool.' },
+  day1End: {
+    af: 'Die henne kry hul kos, Pietman eet sy aandete en slaap soos ’n klip.\n\nMaar die volgende oggend is die neste leeg…\n\nDag 2',
+    en: 'The hens get their feed, Pietman eats his supper and sleeps like a log.\n\nBut the next morning the nests are empty…\n\nDay 2',
+  },
+  day2End: {
+    af: 'Pietman stap so vinnig as wat sy seer knie hom dra, hoenderhok toe.\n\nWat hy daar vind, kom in die volgende hoofstuk.\n\nTik om weer van dag 1 af te speel.',
+    en: 'Pietman walks as fast as his sore knee will carry him, to the chicken run.\n\nWhat he finds there comes in the next chapter.\n\nTap to play again from day 1.',
+  },
+};
+const DAY = { af: 'Dag', en: 'Day' };
+const FRESH = day => ({ day, place: 'house', morning: true, keys: false, missed: false, aha: false, stumbled: false });
 
 // The bushes of the veld (the lower half of every picture is the same veld):
 // round their feet, he goes round them.
@@ -52,7 +81,8 @@ const HILLTREE = {
 // The places, down the farm road (per Pietman se plan: A, B, C, plus the
 // windmill). Each exit is where a road leaves the picture (`at`), a few
 // steps in along it (`inward`), and where it leads: another place's exit
-// (`to`, `arrive`), or not yet (`closed`: his thought).
+// (`to`, `arrive`), or not yet (`closed`: his thought); the chicken run's
+// road ends the day (`henhouse`).
 const PLACES = {
   house: {
     name: { af: 'Die opstal', en: 'The farmhouse' },
@@ -69,10 +99,22 @@ const PLACES = {
       bottom: { at: { x: 350, y: 1245 }, inward: { x: 350, y: 1170 }, to: 'gate', arrive: 'top' },
     },
     things: [
-      { x: 378, y: 380, r: 30, text: { af: 'My kissie met goed vir die dag. Alles gepak — met eiers in die maag vergeet ek niks nie.', en: 'My crate of things for the day. All packed — with eggs in my stomach I forget nothing.' } },
-      { x: 143, y: 228, r: 32, text: { af: 'Die waterkan op die rak. Deksel op… ja, hy’s vol. Reg vir die pad.', en: 'The water can on the shelf. Lid off… yes, it’s full. Ready for the road.' } },
-      { x: 500, y: 350, r: 50, text: { af: 'My stoep. Hier eet ek elke oggend my gebakte eiers. Eiers is breinkos, sê ek vir jou: my kop loop soos ’n vars gesmeerde rat.', en: 'My stoep. This is where I eat my fried eggs every morning. Eggs are brain food, I tell you: my head runs like a freshly greased cog.' } },
-      { x: 350, y: 170, r: 120, text: { af: 'Die opstal. Ruik jy die gebakte eiers?', en: 'The farmhouse. Can you smell the fried eggs?' } },
+      { id: 'crate', x: 378, y: 380, r: 30, text: {
+        1: { af: 'My kissie met goed vir die dag. Alles gepak — met eiers in die maag vergeet ek niks nie.', en: 'My crate of things for the day. All packed — with eggs in my stomach I forget nothing.' },
+        2: { af: 'My kissie… wat soek ek nou weer hier?', en: 'My crate… what was I looking for here again?' },
+      } },
+      { id: 'can', x: 143, y: 228, r: 32, text: {
+        1: { af: 'Die waterkan op die rak. Deksel op… ja, hy’s vol. Reg vir die pad.', en: 'The water can on the shelf. Lid off… yes, it’s full. Ready for the road.' },
+        2: { af: 'Die waterkan. Ag, ek los dit vandag. Ek is te moeg om te kyk of hy vol is.', en: 'The water can. Oh, I’ll leave it today. Too tired to check if it’s full.' },
+      } },
+      { id: 'stoep', x: 500, y: 350, r: 50, text: {
+        1: { af: 'My stoep. Hier eet ek elke oggend my gebakte eiers. Eiers is breinkos, sê ek vir jou: my kop loop soos ’n vars gesmeerde rat.', en: 'My stoep. This is where I eat my fried eggs every morning. Eggs are brain food, I tell you: my head runs like a freshly greased cog.' },
+        2: { af: '’n Leë pan op die tafel. Geen eiers nie. Die henne het niks gelê nie, en nou is my kop soos pap.', en: 'An empty pan on the table. No eggs. The hens laid nothing, and now my head is like porridge.' },
+      } },
+      { id: 'house', x: 350, y: 170, r: 120, text: {
+        1: { af: 'Die opstal. Ruik jy die gebakte eiers?', en: 'The farmhouse. Can you smell the fried eggs?' },
+        2: { af: 'Vanoggend ruik die opstal na niks. Nie eers koffie nie.', en: 'This morning the farmhouse smells of nothing. Not even coffee.' },
+      } },
     ],
   },
   gate: {
@@ -97,8 +139,14 @@ const PLACES = {
       bottom: { at: { x: 330, y: 1245 }, inward: { x: 330, y: 1170 }, to: 'windmill', arrive: 'top' },
     },
     things: [
-      { x: 245, y: 295, r: 90, text: { af: 'My wit bakkie. Sleutels in my sak, die bande lyk reg, die goed is agterop gepak.', en: 'My white bakkie. Keys in my pocket, the tyres look fine, the gear is packed in the back.' } },
-      { x: 450, y: 385, r: 60, text: { af: 'Die hek hang ’n bietjie laag. Ek sal môre daarna kyk — vandag is te lekker.', en: 'The gate hangs a little low. I’ll see to it tomorrow — today is too good.' } },
+      { id: 'bakkie', x: 245, y: 295, r: 90, text: {
+        1: { af: 'My wit bakkie. Sleutels in my sak, die bande lyk reg, die goed is agterop gepak.', en: 'My white bakkie. Keys in my pocket, the tyres look fine, the gear is packed in the back.' },
+        2: { af: 'Sleutels in die sak, die keer. Die bande… ag, hulle lyk seker reg.', en: 'Keys in my pocket, this time. The tyres… oh, they probably look fine.' },
+      } },
+      { id: 'gate', x: 450, y: 385, r: 60, text: {
+        1: { af: 'Die hek hang ’n bietjie laag. Ek sal môre daarna kyk — vandag is te lekker.', en: 'The gate hangs a little low. I’ll see to it tomorrow — today is too good.' },
+        2: { af: 'Die hek sleep. Ek stoot… eina, my knie! Ek los hom maar halfpad oop.', en: 'The gate drags. I push… ouch, my knee! I’ll just leave it half open.' },
+      } },
     ],
   },
   windmill: {
@@ -127,8 +175,14 @@ const PLACES = {
       bottom: { at: { x: 330, y: 1245 }, inward: { x: 330, y: 1170 }, to: 'bridge', arrive: 'top' },
     },
     things: [
-      { x: 400, y: 400, r: 70, text: { af: 'Die windpomp draai lekker. Hoor hoe kreun hy — hy pomp, die tenk is vol.', en: 'The windmill is turning nicely. Hear him creak — he’s pumping, the tank is full.' } },
-      { x: 480, y: 555, r: 55, text: { af: 'Die drinkbak is skoon en vol. Die beeste sal bly wees.', en: 'The trough is clean and full. The cattle will be happy.' } },
+      { id: 'windmill', x: 400, y: 400, r: 70, text: {
+        1: { af: 'Die windpomp draai lekker. Hoor hoe kreun hy — hy pomp, die tenk is vol.', en: 'The windmill is turning nicely. Hear him creak — he’s pumping, the tank is full.' },
+        2: { af: 'Kreun, kreun. Moenie vir my kla nie, ou windpomp. Ek voel self so.', en: 'Creak, creak. Don’t you complain to me, old windmill. I feel the same.' },
+      } },
+      { id: 'trough', x: 480, y: 555, r: 55, text: {
+        1: { af: 'Die drinkbak is skoon en vol. Die beeste sal bly wees.', en: 'The trough is clean and full. The cattle will be happy.' },
+        2: { af: 'Die drinkbak… is hy vol? Ek staar en staar, en ek sien niks.', en: 'The trough… is it full? I stare and stare, and I see nothing.' },
+      } },
     ],
   },
   bridge: {
@@ -158,23 +212,36 @@ const PLACES = {
     ],
     exits: {
       top: { at: { x: 500, y: 214 }, inward: { x: 390, y: 285 }, to: 'windmill', arrive: 'bottom' },
-      right: { at: { x: 712, y: 930 }, inward: { x: 600, y: 955 }, closed: { af: 'Die hoenderhok is daardie kant toe… maar daardie stuk van die plaas is nog nie gebou nie.', en: 'The chicken run is that way… but that part of the farm hasn’t been built yet.' } },
+      right: { at: { x: 712, y: 930 }, inward: { x: 600, y: 955 }, henhouse: true },
       bottom: { at: { x: 40, y: 1222 }, inward: { x: 170, y: 1125 }, closed: { af: 'Daardie pad loop dorp toe. Nie vandag nie.', en: 'That road goes to town. Not today.' } },
     },
     things: [
-      { x: 318, y: 600, r: 55, text: { af: 'Die ou bruggie. Die spruit loop lekker helder vandag.', en: 'The old bridge. The stream is running nice and clear today.' } },
-      { x: 458, y: 975, r: 40, text: { af: 'Die padwyser: hoenderhok, regs. Vandag is die rigting kliphelder.', en: 'The signpost: chicken run, to the right. Today the way is crystal clear.' } },
-      { x: 520, y: 345, r: 45, text: { af: 'Een draad by die stutpaal lyk effens slap. Ek sal dit later styf trek.', en: 'One wire by the brace post looks a bit slack. I’ll tighten it later.' } },
-      { x: 90, y: 660, r: 55, text: { af: 'Helder water, koel en vars.', en: 'Clear water, cool and fresh.' } },
+      { id: 'bridge', x: 318, y: 600, r: 55, text: {
+        1: { af: 'Die ou bruggie. Die spruit loop lekker helder vandag.', en: 'The old bridge. The stream is running nice and clear today.' },
+        2: { af: 'Krrk! ’n Plank kraak onder my voet. Of is dit my knieë?', en: 'Crrk! A plank creaks under my foot. Or is it my knees?' },
+      } },
+      { id: 'signpost', x: 458, y: 975, r: 40, text: {
+        1: { af: 'Die padwyser: hoenderhok, regs. Vandag is die rigting kliphelder.', en: 'The signpost: chicken run, to the right. Today the way is crystal clear.' },
+        2: { af: 'Hoenderhok, regs… hoenderhok… HOENDERS! Eiers! Natuurlik — ek kan nie dink sonder my eiers nie! Ek moet gaan kyk wat met die henne fout is.', en: 'Chicken run, to the right… chicken run… CHICKENS! Eggs! Of course — I can’t think without my eggs! I must go and see what’s wrong with the hens.' },
+      } },
+      { id: 'wire', x: 520, y: 345, r: 45, text: {
+        1: { af: 'Een draad by die stutpaal lyk effens slap. Ek sal dit later styf trek.', en: 'One wire by the brace post looks a bit slack. I’ll tighten it later.' },
+        2: { af: 'Die draad hang heeltemal slap! Iets het hier deurgekom — ’n jakkals, of die beeste. En ek kan nie eers dink wat om te doen nie.', en: 'The wire hangs right down! Something got through here — a jackal, or the cattle. And I can’t even think what to do.' },
+      } },
+      { id: 'stream', x: 90, y: 660, r: 55, text: {
+        1: { af: 'Helder water, koel en vars.', en: 'Clear water, cool and fresh.' },
+        2: { af: 'Water… ek het vergeet om die waterkan vol te maak.', en: 'Water… I forgot to fill the water can.' },
+      } },
     ],
   },
 };
 
 function load() {
   try {
-    return JSON.parse(localStorage.getItem(SAVE)) ?? {};
+    const s = JSON.parse(localStorage.getItem(SAVE));
+    return s && s.day ? s : { ...FRESH(1), place: s?.place ?? 'house' };
   } catch {
-    return {};
+    return FRESH(1);
   }
 }
 
@@ -238,17 +305,6 @@ function walkGrid(place, w, h) {
   return grid;
 }
 
-// a picture blown up K times, sharp-edged, as a canvas (shown at 1/K, smoothly)
-function sharp(img) {
-  const c = document.createElement('canvas');
-  c.width = img.width * K;
-  c.height = img.height * K;
-  const ctx = c.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(img, 0, 0, c.width, c.height);
-  return c;
-}
-
 export default class PietmanScene extends Phaser.Scene {
   constructor() {
     super({ key: 'Pietman' });
@@ -259,19 +315,21 @@ export default class PietmanScene extends Phaser.Scene {
     // (named for this build: what the service worker keeps offline, src/sw.js)
     const base = `${import.meta.env.BASE_URL}assets/`;
     const v = `?v=${__BUILD_ID__}`;
-    this.load.image('pietman-sheet', `${base}pietman.png${v}`);
     Object.values(PLACES).forEach(({ picture }) => this.load.image(`pietman-${picture}`, `${base}${picture}.jpg${v}`));
   }
 
   // data: { place, from } coming along a road (from: the exit he arrives
   // by), { place, at } after a resize, or nothing (where he was last time)
   create(data = {}) {
-    const saved = load();
-    const placeKey = PLACES[data.place] ? data.place : PLACES[saved.place] ? saved.place : 'house';
+    const st = load();
+    this.st = st;
+    const placeKey = PLACES[data.place] ? data.place : PLACES[st.place] ? st.place : 'house';
     const place = PLACES[placeKey];
+    this.placeKey = placeKey;
     this.place = place;
-    save({ place: placeKey });
-    this.makeSheet();
+    st.place = placeKey;
+    save(st);
+    createPietman(this);
 
     const picKey = `pietman-${place.picture}`;
     const src = this.textures.get(picKey).getSourceImage();
@@ -315,7 +373,10 @@ export default class PietmanScene extends Phaser.Scene {
     // (a road's end kept on the screen, where the sides are cut off)
     const onView = p => ({ x: Math.min(Math.max(p.x, view.left + 14), view.right - 14), y: Math.min(Math.max(p.y, view.top + 10), view.bottom - 10) });
     this.ends = {};
-    Object.entries(place.exits).forEach(([name, e]) => { this.ends[name] = onView(e.at); });
+    Object.entries(place.exits).forEach(([name, e]) => {
+      this.ends[name] = onView(e.at);
+      this.arrow(this.ends[name], e.inward, z);
+    });
 
     const entry = data.from && place.exits[data.from] ? data.from : null;
     const inView = p => p.x > view.left && p.x < view.right && p.y > view.top && p.y < view.bottom;
@@ -324,29 +385,41 @@ export default class PietmanScene extends Phaser.Scene {
       ...start,
       dir: 'down',
       texture: 'pietman',
-      speed: SPEED,
+      speed: (SPEED * UI) / z,
       grid,
       markerScale: UI / z,
     });
-    this.player.sprite.setOrigin(0.5, FEET / FRAME_H).setScale(SCALE / K);
-    this.shadow = this.add.image(start.x, start.y, this.shadowTexture()).setScale(SCALE / K);
+    this.player.sprite.setOrigin(0.5, FEET_Y / FRAME_H).setScale(SIZE);
+    this.home = { ...start };
 
     this.armed = {};
     this.leaving = false;
+    this.carding = false;
     if (entry) this.player.walkTo(place.exits[entry].inward.x, place.exits[entry].inward.y);
-    if (!data.at) this.game.events.emit('location', { name: place.name });
+    if (!data.at) {
+      this.game.events.emit('location', { name: { af: `${DAY.af} ${st.day} · ${place.name.af}`, en: `${DAY.en} ${st.day} · ${place.name.en}` } });
+    }
+    if (st.morning && placeKey === 'house' && !data.at) {
+      st.morning = false;
+      save(st);
+      this.time.delayedCall(900, () => think(this, this.player.sprite, STORY.morning[st.day]));
+    }
 
     this.input.on('pointerdown', (p) => {
+      if (this.carding) return;
       const { worldX: x, worldY: y } = p;
       if (this.thought) {
         this.thought.destroy();
         return;
       }
       if (this.leaving) return;
-      const thing = place.things.find(t => Math.hypot(t.x - x, t.y - y) <= t.r);
+      const thing = place.things.find(o => Math.hypot(o.x - x, o.y - y) <= o.r);
       if (thing) {
-        this.player.stop();
-        think(this, this.player.sprite, thing.text);
+        // over to it, then what he thinks of it
+        this.player.walkTo(thing.x, thing.y + thing.r + 12, () => {
+          this.player.face(thing.y < this.player.y - 20 ? 'up' : thing.x < this.player.x ? 'left' : 'right');
+          think(this, this.player.sprite, this.line(thing));
+        });
         return;
       }
       const near = Object.keys(this.ends).find(n => Math.hypot(this.ends[n].x - x, this.ends[n].y - y) < 90);
@@ -362,64 +435,125 @@ export default class PietmanScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.scale.off('resize', refit));
   }
 
-  // his sheet, blown up K times (sharp), cut into frames, and his walks
-  makeSheet() {
-    if (this.textures.exists('pietman')) return;
-    const img = this.textures.get('pietman-sheet').getSourceImage();
-    this.textures.addSpriteSheet('pietman', sharp(img), { frameWidth: FRAME_W * K, frameHeight: FRAME_H * K });
-    DIRS.forEach((dir, row) => {
-      const f = i => row * 4 + i;
-      this.anims.create({ key: `pietman-walk-${dir}`, frames: this.anims.generateFrameNumbers('pietman', { frames: [f(0), f(1), f(2), f(3)] }), frameRate: 8, repeat: -1 });
-      this.anims.create({ key: `pietman-idle-${dir}`, frames: [{ key: 'pietman', frame: f(0) }], frameRate: 1 });
-    });
-  }
-
-  // a soft pixel-art shadow for under his feet (K times, sharp)
-  shadowTexture() {
-    const key = 'pietman-shadow';
-    if (this.textures.exists(key)) return key;
-    const w = 16;
-    const h = 6;
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext('2d');
-    const img = ctx.createImageData(w, h);
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const d = ((x + 0.5 - w / 2) / (w / 2)) ** 2 + ((y + 0.5 - h / 2) / (h / 2)) ** 2;
-        if (d > 1) continue;
-        img.data.set([42, 32, 20, d < 0.45 ? 110 : 70], (y * w + x) * 4);
+  // What he thinks about `thing` today (and what it does to the story).
+  line(thing) {
+    const { st, placeKey } = this;
+    const id = `${placeKey}.${thing.id}`;
+    if (st.day === 2) {
+      if (id === 'house.crate' && st.missed && !st.keys) {
+        st.keys = true;
+        save(st);
+        return STORY.keysFound;
+      }
+      if (id === 'gate.bakkie' && !st.keys) {
+        st.missed = true;
+        save(st);
+        return STORY.noKeys;
+      }
+      if (id === 'bridge.signpost' && !st.aha) {
+        st.aha = true;
+        save(st);
       }
     }
-    ctx.putImageData(img, 0, 0);
-    this.textures.addCanvas(key, sharp(c));
-    return key;
+    return thing.text[st.day] ?? thing.text[1];
   }
 
-  update(_time, delta) {
-    const { player } = this;
-    player.update(Math.min(delta, 50) / 1000);
-    this.shadow.setPosition(player.x, player.y).setDepth(player.y - 0.5);
-    if (this.leaving) return;
-    // at a road's end (once he's been off it a way): along it to the next place
-    const name = Object.keys(this.ends).find((n) => {
-      const d = Math.hypot(this.ends[n].x - player.x, this.ends[n].y - player.y);
-      if (d > 80) this.armed[n] = true;
-      return this.armed[n] && d < 22;
+  // A pulsing arrow at a road's end, pointing off along it.
+  arrow(end, inward, z) {
+    const len = Math.hypot(end.x - inward.x, end.y - inward.y) || 1;
+    const dx = (end.x - inward.x) / len;
+    const dy = (end.y - inward.y) / len;
+    const s = (9 * UI) / z;
+    const cx = end.x - dx * s * 1.6;
+    const cy = end.y - dy * s * 1.6;
+    const pts = [
+      { x: cx + dx * s, y: cy + dy * s },
+      { x: cx - dx * s - dy * s, y: cy - dy * s + dx * s },
+      { x: cx - dx * s * 0.4, y: cy - dy * s * 0.4 },
+      { x: cx - dx * s + dy * s, y: cy - dy * s - dx * s },
+    ];
+    const g = this.add.graphics().setDepth(9e4);
+    g.fillStyle(0xf8ecd0, 1).fillPoints(pts, true);
+    g.lineStyle((2 * UI) / z, 0x2e1d0c, 1).strokePoints(pts, true, true);
+    this.tweens.add({ targets: g, alpha: 0.35, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
+  // A full-screen card of story text; a tap (after a moment) goes on.
+  card(text, then) {
+    this.carding = true;
+    this.thought?.destroy();
+    this.player.stop();
+    const cam = this.cameras.main;
+    const z = cam.zoom;
+    const v = cam.worldView;
+    const bg = this.add.rectangle(v.centerX, v.centerY, v.width + 8, v.height + 8, 0x2e1d0c).setDepth(3e5).setAlpha(0);
+    const words = this.add.text(v.centerX, v.centerY, t(text), {
+      fontFamily: FONT, fontStyle: 'bold', fontSize: `${17 * UI}px`, color: '#f8ecd0', align: 'center',
+      wordWrap: { width: Math.min(v.width * z * 0.84, 330 * UI) }, lineSpacing: 5 * UI,
+    }).setOrigin(0.5).setScale(1 / z).setDepth(3e5 + 1).setAlpha(0);
+    this.tweens.add({ targets: bg, alpha: 0.95, duration: 500 });
+    this.tweens.add({ targets: words, alpha: 1, duration: 500, delay: 300 });
+    this.time.delayedCall(1200, () => {
+      this.input.once('pointerdown', () => {
+        bg.destroy();
+        words.destroy();
+        then();
+      });
     });
-    if (!name) return;
+  }
+
+  // Off along a road to another place (or to the end of the day).
+  leave(name) {
     const exit = this.place.exits[name];
-    if (exit.closed) {
+    const { st, player } = this;
+    const back = (text) => {
       // not yet: back a step or two, and why not
       this.armed[name] = false;
       player.walkTo(exit.inward.x, exit.inward.y);
-      think(this, player.sprite, exit.closed);
-      return;
+      think(this, player.sprite, text);
+    };
+    if (exit.closed) return back(exit.closed);
+    if (this.placeKey === 'gate' && name === 'bottom' && st.day === 2 && !st.keys) {
+      st.missed = true;
+      save(st);
+      return back(STORY.noKeysRoad);
+    }
+    if (exit.henhouse) {
+      if (st.day === 2 && !st.aha) return back(STORY.fog);
+      this.leaving = true;
+      const next = st.day === 1 ? FRESH(2) : FRESH(1);
+      this.card(st.day === 1 ? STORY.day1End : STORY.day2End, () => {
+        save(next);
+        this.scene.restart({ place: 'house' });
+      });
+      return undefined;
     }
     this.leaving = true;
     player.stop();
     this.cameras.main.fadeOut(FADE_MS);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart({ place: exit.to, from: exit.arrive }));
+    return undefined;
+  }
+
+  update(_time, delta) {
+    const { player, st } = this;
+    player.update(Math.min(delta, 50) / 1000);
+    if (this.leaving || this.carding) return;
+    // day 2: down his own front step, the first time out
+    if (st.day === 2 && !st.stumbled && this.placeKey === 'house' && Math.hypot(player.x - this.home.x, player.y - this.home.y) > 24) {
+      st.stumbled = true;
+      save(st);
+      player.stop();
+      this.tweens.add({ targets: player.sprite, angle: { from: -14, to: 0 }, duration: 420, ease: 'Bounce.easeOut' });
+      think(this, player.sprite, STORY.stumble);
+      return;
+    }
+    // at a road's end (once he's been off it a way): along it
+    const name = Object.keys(this.ends).find((n) => {
+      const d = Math.hypot(this.ends[n].x - player.x, this.ends[n].y - player.y);
+      if (d > REACH + 20) this.armed[n] = true;
+      return this.armed[n] && d < REACH;
+    });
+    if (name) this.leave(name);
   }
 }
