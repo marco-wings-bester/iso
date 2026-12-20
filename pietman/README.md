@@ -8,25 +8,32 @@ Boer Johan: the map stands still and he walks about on it):
 - **The farm gate**: his white bakkie by the wooden gate in the wire fence.
 - **The windmill**: the windmill, the water tank and the trough by the road.
 - **The bridge**: the road crosses a stony stream on a wooden footbridge, past
-  a signpost pointing right (to the chicken run, not built yet), a gate, and a
-  fence with a slanted brace post.
+  a signpost pointing right (to the chicken run), a gate, and a fence with a
+  slanted brace post.
 
-Tap where he should walk; tap a thing and he says something about it. Walk off
-along a road at the picture's edge to the next place.
+Tap where he should walk; tap a thing and he walks over and says something
+about it. The arrows at the picture's edges are the roads: walk off along one
+to the next place.
+
+**The story, two days.** Day 1 is the good day: two fried eggs for breakfast
+and a clear head; everything's in order, and the road right at the signpost
+(to the chicken run) ends the day. That night the hens lay nothing. Day 2: no
+eggs, brain fog. He trips on his own step, forgets his keys (they're in the
+crate at the house), the gate bangs his knee, the wire by the brace post hangs
+slack… until, at the signpost, it dawns on him: he can't think without his
+eggs. What he finds at the chicken run comes in the next chapter.
 
 The places are painted pictures (`public/assets/<place>.jpg`, 720 × 1280).
 Where he can walk, what he walks behind (cut out of the picture and drawn over
-him), the roads out and what he says are marked by hand on each picture in
-`src/PietmanScene.js` (`PLACES`). Pietman himself is modelled and rendered in
-Blender (`scripts/render-pietman.py sprite`).
+him), the roads out and his thoughts on each day are marked by hand on each
+picture in `src/PietmanScene.js` (`PLACES`, `STORY`). Pietman himself is pixel
+art drawn in code, the way Boer Johan's farmer is (`src/pietmanSprite.js`).
 
-- `src/`: the game (Phaser 3): `main.js`, `PietmanScene.js`, and its own copies of the menu, walking (`Player.js`, `WalkGrid.js`),
-  speech bubbles, settings and updates.
+- `src/`: the game (Phaser 3): `main.js`, `PietmanScene.js`,
+  `pietmanSprite.js`, and its own copies of the menu, walking (`Player.js`,
+  `WalkGrid.js`), speech bubbles, settings and updates.
 - `public/`: the pictures (`assets/`), the icons and the install file
   (`manifest.webmanifest`).
-- `scripts/render-pietman.py`: renders his sprite sheet (and the earlier
-  Blender versions of the places, no longer used). Run with Blender's Python module (bpy, Python 3.11):
-  `python3.11 pietman/scripts/render-pietman.py house|gate|bridge|sprite [--preview] [--out DIR]`
 
 From the repository's top folder: `npm run dev:pietman` to play it locally;
 `npm run build` builds it into `dist/pietman/`, published at
