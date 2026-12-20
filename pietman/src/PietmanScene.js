@@ -2,8 +2,7 @@ import Phaser from 'phaser';
 import Player from './Player.js';
 import WalkGrid from './WalkGrid.js';
 import { UI } from './screen.js';
-import { think, FONT } from './bubble.js';
-import { t } from './i18n.js';
+import { think } from './bubble.js';
 import { createPietman, FRAME_H, FEET_Y } from './pietmanSprite.js';
 
 /* global __BUILD_ID__ */
@@ -18,20 +17,13 @@ import { createPietman, FRAME_H, FEET_Y } from './pietmanSprite.js';
 //   `top` (the hills) neither;
 // - what he can walk behind (`fronts`): a cut-out of the picture (a polygon),
 //   drawn over him while his feet are above its foot line (`base`);
-// - the roads off the picture (`exits`) and what he thinks about things, on
-//   each day.
+// - the roads off the picture (`exits`) and what he thinks about things.
 // Pietman himself is pixel art drawn in code, like Boer Johan's farmer
 // (src/pietmanSprite.js).
 //
-// The story (per Pietman se plan), two days:
-// - Day 1, the good day: two fried eggs for breakfast, and his head is clear.
-//   Everything's in order; down the road to the signpost and right, to the
-//   chicken run, ends the day. That night the hens lay nothing.
-// - Day 2, no eggs, brain fog: he stumbles on his own step, forgets his keys
-//   (back to the house for them: they're in the crate), the gate bangs his
-//   knee, the wire by the brace post hangs slack… and at the signpost, the
-//   penny drops: he can't think without his eggs. Off to the chicken run.
-// Where he is and how far the story has got is kept (localStorage).
+// Tap a thing and he walks over and says what he thinks of it; tap the
+// front door and he goes inside (src/InsideScene.js), where Betty is.
+// Where he is is kept (localStorage), so he comes back there.
 
 const SAVE = 'boer-pietman';
 const FADE_MS = 250;
@@ -39,28 +31,6 @@ const SPEED = 135; // page px a second (Boer Johan walks at 120)
 const CELL = 8; // walk grid cells, picture px
 const SIZE = 0.85; // his sheet is drawn 3 picture px a sprite px; shown a bit smaller: about as tall as a door
 const REACH = 40; // picture px from a road's end that take him off along it
-
-const STORY = {
-  morning: {
-    1: { af: 'Goeiemôre! Twee gebakte eiers in die maag — nou is ek reg vir enigiets. Eiers is breinkos, sê ek altyd.', en: 'Good morning! Two fried eggs in my stomach — now I’m ready for anything. Eggs are brain food, I always say.' },
-    2: { af: 'Geen eiers vanoggend nie… die henne het niks gelê nie. My kop voel soos pap.', en: 'No eggs this morning… the hens laid nothing. My head feels like porridge.' },
-  },
-  stumble: { af: 'Eina! Oor my eie trappie gestruikel. Sonder eiers is my voete ook deurmekaar.', en: 'Ouch! Tripped over my own step. Without eggs even my feet are muddled.' },
-  noKeys: { af: 'Sleutels… sleutels… hulle is nie in my sak nie! Ek het hulle seker by die huis gelos.', en: 'Keys… keys… they’re not in my pocket! I must have left them at the house.' },
-  noKeysRoad: { af: 'Wag — my sleutels! Ek kan nie die werf los sonder hulle nie. Terug huis toe…', en: 'Wait — my keys! I can’t leave the yard without them. Back to the house…' },
-  keysFound: { af: 'Hier is hulle! My sleutels, onder in die kissie. Hoe het hulle daar beland?', en: 'Here they are! My keys, at the bottom of the crate. How did they get there?' },
-  fog: { af: 'Regs, hoenderhok toe? Hoekom sal ek nou soontoe gaan… my kop is vol watte.', en: 'Right, to the chicken run? Why would I go there now… my head is full of cotton wool.' },
-  day1End: {
-    af: 'Die henne kry hul kos, Pietman eet sy aandete en slaap soos ’n klip.\n\nMaar die volgende oggend is die neste leeg…\n\nDag 2',
-    en: 'The hens get their feed, Pietman eats his supper and sleeps like a log.\n\nBut the next morning the nests are empty…\n\nDay 2',
-  },
-  day2End: {
-    af: 'Pietman stap so vinnig as wat sy seer knie hom dra, hoenderhok toe.\n\nWat hy daar vind, kom in die volgende hoofstuk.\n\nTik om weer van dag 1 af te speel.',
-    en: 'Pietman walks as fast as his sore knee will carry him, to the chicken run.\n\nWhat he finds there comes in the next chapter.\n\nTap to play again from day 1.',
-  },
-};
-const DAY = { af: 'Dag', en: 'Day' };
-const FRESH = day => ({ day, place: 'house', morning: true, keys: false, missed: false, aha: false, stumbled: false });
 
 // The bushes of the veld (the lower half of every picture is the same veld):
 // round their feet, he goes round them.
@@ -78,11 +48,9 @@ const HILLTREE = {
   front: { poly: [[560, 285], [560, 385], [600, 420], [700, 405], [700, 285]], base: 418 },
 };
 
-// The places, down the farm road (per Pietman se plan: A, B, C, plus the
-// windmill). Each exit is where a road leaves the picture (`at`), a few
+// The places, down the farm road. Each exit is where a road leaves the picture (`at`), a few
 // steps in along it (`inward`), and where it leads: another place's exit
-// (`to`, `arrive`), or not yet (`closed`: his thought); the chicken run's
-// road ends the day (`henhouse`).
+// (`to`, `arrive`), or not yet (`closed`: his thought).
 const PLACES = {
   house: {
     name: { af: 'Die opstal', en: 'The farmhouse' },
@@ -99,22 +67,23 @@ const PLACES = {
       bottom: { at: { x: 350, y: 1245 }, inward: { x: 350, y: 1170 }, to: 'gate', arrive: 'top' },
     },
     things: [
-      { id: 'crate', x: 378, y: 380, r: 30, text: {
-        1: { af: 'My kissie met goed vir die dag. Alles gepak — met eiers in die maag vergeet ek niks nie.', en: 'My crate of things for the day. All packed — with eggs in my stomach I forget nothing.' },
-        2: { af: 'My kissie… wat soek ek nou weer hier?', en: 'My crate… what was I looking for here again?' },
-      } },
-      { id: 'can', x: 143, y: 228, r: 32, text: {
-        1: { af: 'Die waterkan op die rak. Deksel op… ja, hy’s vol. Reg vir die pad.', en: 'The water can on the shelf. Lid off… yes, it’s full. Ready for the road.' },
-        2: { af: 'Die waterkan. Ag, ek los dit vandag. Ek is te moeg om te kyk of hy vol is.', en: 'The water can. Oh, I’ll leave it today. Too tired to check if it’s full.' },
-      } },
-      { id: 'stoep', x: 500, y: 350, r: 50, text: {
-        1: { af: 'My stoep. Hier eet ek elke oggend my gebakte eiers. Eiers is breinkos, sê ek vir jou: my kop loop soos ’n vars gesmeerde rat.', en: 'My stoep. This is where I eat my fried eggs every morning. Eggs are brain food, I tell you: my head runs like a freshly greased cog.' },
-        2: { af: '’n Leë pan op die tafel. Geen eiers nie. Die henne het niks gelê nie, en nou is my kop soos pap.', en: 'An empty pan on the table. No eggs. The hens laid nothing, and now my head is like porridge.' },
-      } },
-      { id: 'house', x: 350, y: 170, r: 120, text: {
-        1: { af: 'Die opstal. Ruik jy die gebakte eiers?', en: 'The farmhouse. Can you smell the fried eggs?' },
-        2: { af: 'Vanoggend ruik die opstal na niks. Nie eers koffie nie.', en: 'This morning the farmhouse smells of nothing. Not even coffee.' },
-      } },
+      { x: 285, y: 320, r: 34, door: true, stand: { x: 215, y: 452 }, text: { af: 'Die voordeur. Kom ons gaan in.', en: 'The front door. Let’s go in.' } },
+      { x: 143, y: 228, r: 30, text: { af: 'Die waterkan op die rak. Vol, reg vir die dag.', en: 'The water can on the shelf. Full, ready for the day.' } },
+      { x: 378, y: 380, r: 26, text: { af: 'My kissie met gereedskap: draadtang, hamer, en ’n blik vol spykers.', en: 'My crate of tools: wire pliers, a hammer, and a tin full of nails.' } },
+      { x: 500, y: 360, r: 45, text: { af: 'My stoep. Hier drink ek elke oggend my koffie en kyk hoe die son opkom.', en: 'My stoep. Every morning I drink my coffee here and watch the sun come up.' } },
+      { x: 230, y: 215, r: 22, text: { af: 'Die kombuisvenster. Ek kan Betty sien — sy maak beskuit.', en: 'The kitchen window. I can see Betty — she’s making rusks.' } },
+      { x: 215, y: 425, r: 18, text: { af: 'Die trappies. Pas op vir die middelste een, hy wikkel.', en: 'The steps. Mind the middle one, it wobbles.' } },
+      { x: 360, y: 110, r: 80, text: { af: 'Die dak. Teëls wat ek self opgesit het, in ’n warm Desember.', en: 'The roof. Tiles I put on myself, one hot December.' } },
+      { x: 170, y: 250, r: 24, text: { af: 'Klipmure. Elke klip met die hand gepak, deur my oupagrootjie.', en: 'Stone walls. Every stone laid by hand, by my great-grandfather.' } },
+      { x: 330, y: 800, r: 45, text: { af: 'Die klippaadjie. Betty wou ’n mooi paadjie hê, toe pak ek dit.', en: 'The stone path. Betty wanted a pretty path, so I laid it.' } },
+      { x: 60, y: 520, r: 45, text: { af: 'Laventel. Betty se trots — die bye is mal daaroor.', en: 'Lavender. Betty’s pride — the bees love it.' } },
+      { x: 180, y: 680, r: 50, text: { af: 'Ghwarriebos. Die bokke vreet hom tot op die stam as ek nie oppas nie.', en: 'A guarri bush. The goats eat it down to the stem if I’m not careful.' } },
+      { x: 600, y: 870, r: 70, text: { af: 'Spekboom. Hy groei sonder water, net soos ’n Karoo-boer.', en: 'Spekboom. It grows without water, just like a Karoo farmer.' } },
+      { x: 660, y: 450, r: 55, text: { af: 'Die peperboom. Oupa het hom geplant die jaar toe ek gebore is.', en: 'The pepper tree. Grandpa planted it the year I was born.' } },
+      { x: 470, y: 570, r: 50, text: { af: 'Nog laventel. As die wind reg waai, ruik die hele werf daarna.', en: 'More lavender. When the wind is right, the whole yard smells of it.' } },
+      { x: 250, y: 750, r: 45, text: { af: 'Laventel, en ’n akkedis wat op die klip son bak.', en: 'Lavender, and a lizard sunbathing on the stone.' } },
+      { x: 120, y: 1120, r: 60, text: { af: 'Karoobossies. Die skape se kos, en hulle lyk altyd dood. Maar hulle is nie.', en: 'Karoo bushes. The sheep’s food, and they always look dead. But they’re not.' } },
+      { x: 560, y: 1150, r: 60, text: { af: 'Droë gras. Ons wag nou al drie maande vir reën.', en: 'Dry grass. We’ve been waiting three months for rain.' } },
     ],
   },
   gate: {
@@ -139,14 +108,21 @@ const PLACES = {
       bottom: { at: { x: 330, y: 1245 }, inward: { x: 330, y: 1170 }, to: 'windmill', arrive: 'top' },
     },
     things: [
-      { id: 'bakkie', x: 245, y: 295, r: 90, text: {
-        1: { af: 'My wit bakkie. Sleutels in my sak, die bande lyk reg, die goed is agterop gepak.', en: 'My white bakkie. Keys in my pocket, the tyres look fine, the gear is packed in the back.' },
-        2: { af: 'Sleutels in die sak, die keer. Die bande… ag, hulle lyk seker reg.', en: 'Keys in my pocket, this time. The tyres… oh, they probably look fine.' },
-      } },
-      { id: 'gate', x: 450, y: 385, r: 60, text: {
-        1: { af: 'Die hek hang ’n bietjie laag. Ek sal môre daarna kyk — vandag is te lekker.', en: 'The gate hangs a little low. I’ll see to it tomorrow — today is too good.' },
-        2: { af: 'Die hek sleep. Ek stoot… eina, my knie! Ek los hom maar halfpad oop.', en: 'The gate drags. I push… ouch, my knee! I’ll just leave it half open.' },
-      } },
+      { x: 200, y: 385, r: 18, text: { af: 'Die bande het nog lekker tread. Goeie Karoo-bande.', en: 'The tyres still have good tread. Proper Karoo tyres.' } },
+      { x: 330, y: 215, r: 28, text: { af: 'Agterop: ’n draadrol, ’n graaf en ’n lekker koue boks.', en: 'In the back: a roll of wire, a spade and a nice cold box.' } },
+      { x: 245, y: 295, r: 90, text: { af: 'Wow, Toyota Hilux bakkie, dis hom! Regtig betroubaar.', en: 'Wow, a Toyota Hilux bakkie, that’s the one! Really reliable.' } },
+      { x: 450, y: 385, r: 55, text: { af: 'Die plaashek. Hy hang ’n bietjie laag, maar hy hou die beeste in.', en: 'The farm gate. It hangs a little low, but it keeps the cattle in.' } },
+      { x: 640, y: 290, r: 40, text: { af: 'Die heining. Vyf drade, styf gespan. Ek het elke paal self ingeslaan.', en: 'The fence. Five wires, pulled tight. I hammered in every post myself.' } },
+      { x: 360, y: 90, r: 120, text: { af: 'Die Karoo-koppies. Daar bo kry jy die beste uitsig oor die hele plaas.', en: 'The Karoo hills. Up there you get the best view over the whole farm.' } },
+      { x: 330, y: 900, r: 50, text: { af: 'Die plaaspad. Sinkplaat, stof, en geen verkeer nie. Net soos ek hou.', en: 'The farm road. Corrugations, dust, and no traffic. Just how I like it.' } },
+      { x: 60, y: 520, r: 45, text: { af: 'Laventel. Betty se trots — die bye is mal daaroor.', en: 'Lavender. Betty’s pride — the bees love it.' } },
+      { x: 180, y: 680, r: 50, text: { af: 'Ghwarriebos. Die bokke vreet hom tot op die stam as ek nie oppas nie.', en: 'A guarri bush. The goats eat it down to the stem if I’m not careful.' } },
+      { x: 600, y: 870, r: 70, text: { af: 'Spekboom. Hy groei sonder water, net soos ’n Karoo-boer.', en: 'Spekboom. It grows without water, just like a Karoo farmer.' } },
+      { x: 660, y: 450, r: 55, text: { af: 'Die peperboom. Oupa het hom geplant die jaar toe ek gebore is.', en: 'The pepper tree. Grandpa planted it the year I was born.' } },
+      { x: 470, y: 570, r: 50, text: { af: 'Nog laventel. As die wind reg waai, ruik die hele werf daarna.', en: 'More lavender. When the wind is right, the whole yard smells of it.' } },
+      { x: 250, y: 750, r: 45, text: { af: 'Laventel, en ’n akkedis wat op die klip son bak.', en: 'Lavender, and a lizard sunbathing on the stone.' } },
+      { x: 120, y: 1120, r: 60, text: { af: 'Karoobossies. Die skape se kos, en hulle lyk altyd dood. Maar hulle is nie.', en: 'Karoo bushes. The sheep’s food, and they always look dead. But they’re not.' } },
+      { x: 560, y: 1150, r: 60, text: { af: 'Droë gras. Ons wag nou al drie maande vir reën.', en: 'Dry grass. We’ve been waiting three months for rain.' } },
     ],
   },
   windmill: {
@@ -175,14 +151,25 @@ const PLACES = {
       bottom: { at: { x: 330, y: 1245 }, inward: { x: 330, y: 1170 }, to: 'bridge', arrive: 'top' },
     },
     things: [
-      { id: 'windmill', x: 400, y: 400, r: 70, text: {
-        1: { af: 'Die windpomp draai lekker. Hoor hoe kreun hy — hy pomp, die tenk is vol.', en: 'The windmill is turning nicely. Hear him creak — he’s pumping, the tank is full.' },
-        2: { af: 'Kreun, kreun. Moenie vir my kla nie, ou windpomp. Ek voel self so.', en: 'Creak, creak. Don’t you complain to me, old windmill. I feel the same.' },
-      } },
-      { id: 'trough', x: 480, y: 555, r: 55, text: {
-        1: { af: 'Die drinkbak is skoon en vol. Die beeste sal bly wees.', en: 'The trough is clean and full. The cattle will be happy.' },
-        2: { af: 'Die drinkbak… is hy vol? Ek staar en staar, en ek sien niks.', en: 'The trough… is it full? I stare and stare, and I see nothing.' },
-      } },
+      { x: 470, y: 495, r: 35, text: { af: 'Die watertenk. Hy’s vol tot bo, ek hoor hoe die water binne klots.', en: 'The water tank. It’s full to the top, I can hear the water sloshing inside.' } },
+      { x: 430, y: 565, r: 28, text: { af: 'Die drinkbak. Skoon en vol. Die beeste sal bly wees.', en: 'The trough. Clean and full. The cattle will be happy.' } },
+      { x: 510, y: 585, r: 20, text: { af: '’n Kissie met windpomp-onderdele. Leer, boute en ’n blikkie ghries.', en: 'A crate of windmill parts. Leathers, bolts and a little tin of grease.' } },
+      { x: 425, y: 612, r: 18, text: { af: '’n Skroefsleutel. Ek het hom gister al hier gesoek!', en: 'A spanner. I was looking for it right here yesterday!' } },
+      { x: 400, y: 400, r: 70, text: { af: 'Die windpomp. Hoor hoe kreun hy — hy pomp, so dit gaan goed met die wêreld.', en: 'The windmill. Hear him creak — he’s pumping, so all’s well with the world.' } },
+      { x: 270, y: 250, r: 40, text: { af: 'Klippe. Hier het ek eendag ’n ystervark gesien slaap.', en: 'Rocks. I once saw a porcupine sleeping here.' } },
+      { x: 470, y: 265, r: 45, text: { af: 'Nog klippe. Pas op vir slange as dit warm is.', en: 'More rocks. Watch out for snakes when it’s hot.' } },
+      { x: 310, y: 470, r: 28, text: { af: 'Ou heiningpale. Die draad is lankal weg.', en: 'Old fence posts. The wire is long gone.' } },
+      { x: 630, y: 350, r: 50, text: { af: 'Die kromboom op die bult. Die wind het hom so gebuig.', en: 'The crooked tree on the rise. The wind bent it like that.' } },
+      { x: 520, y: 200, r: 40, text: { af: 'Die ou hek bo op die bult. Ek moet hom eendag regmaak.', en: 'The old gate up on the rise. I must fix it one day.' } },
+      { x: 360, y: 90, r: 120, text: { af: 'Die Karoo-koppies. Daar bo kry jy die beste uitsig oor die hele plaas.', en: 'The Karoo hills. Up there you get the best view over the whole farm.' } },
+      { x: 60, y: 520, r: 45, text: { af: 'Laventel. Betty se trots — die bye is mal daaroor.', en: 'Lavender. Betty’s pride — the bees love it.' } },
+      { x: 180, y: 680, r: 50, text: { af: 'Ghwarriebos. Die bokke vreet hom tot op die stam as ek nie oppas nie.', en: 'A guarri bush. The goats eat it down to the stem if I’m not careful.' } },
+      { x: 600, y: 870, r: 70, text: { af: 'Spekboom. Hy groei sonder water, net soos ’n Karoo-boer.', en: 'Spekboom. It grows without water, just like a Karoo farmer.' } },
+      { x: 660, y: 450, r: 55, text: { af: 'Die peperboom. Oupa het hom geplant die jaar toe ek gebore is.', en: 'The pepper tree. Grandpa planted it the year I was born.' } },
+      { x: 470, y: 570, r: 50, text: { af: 'Nog laventel. As die wind reg waai, ruik die hele werf daarna.', en: 'More lavender. When the wind is right, the whole yard smells of it.' } },
+      { x: 250, y: 750, r: 45, text: { af: 'Laventel, en ’n akkedis wat op die klip son bak.', en: 'Lavender, and a lizard sunbathing on the stone.' } },
+      { x: 120, y: 1120, r: 60, text: { af: 'Karoobossies. Die skape se kos, en hulle lyk altyd dood. Maar hulle is nie.', en: 'Karoo bushes. The sheep’s food, and they always look dead. But they’re not.' } },
+      { x: 560, y: 1150, r: 60, text: { af: 'Droë gras. Ons wag nou al drie maande vir reën.', en: 'Dry grass. We’ve been waiting three months for rain.' } },
     ],
   },
   bridge: {
@@ -212,36 +199,36 @@ const PLACES = {
     ],
     exits: {
       top: { at: { x: 500, y: 214 }, inward: { x: 390, y: 285 }, to: 'windmill', arrive: 'bottom' },
-      right: { at: { x: 712, y: 930 }, inward: { x: 600, y: 955 }, henhouse: true },
+      right: { at: { x: 712, y: 930 }, inward: { x: 600, y: 955 }, closed: { af: 'Die hoenderhok is daardie kant toe… maar daardie stuk van die plaas is nog nie gebou nie.', en: 'The chicken run is that way… but that part of the farm hasn’t been built yet.' } },
       bottom: { at: { x: 40, y: 1222 }, inward: { x: 170, y: 1125 }, closed: { af: 'Daardie pad loop dorp toe. Nie vandag nie.', en: 'That road goes to town. Not today.' } },
     },
     things: [
-      { id: 'bridge', x: 318, y: 600, r: 55, text: {
-        1: { af: 'Die ou bruggie. Die spruit loop lekker helder vandag.', en: 'The old bridge. The stream is running nice and clear today.' },
-        2: { af: 'Krrk! ’n Plank kraak onder my voet. Of is dit my knieë?', en: 'Crrk! A plank creaks under my foot. Or is it my knees?' },
-      } },
-      { id: 'signpost', x: 458, y: 975, r: 40, text: {
-        1: { af: 'Die padwyser: hoenderhok, regs. Vandag is die rigting kliphelder.', en: 'The signpost: chicken run, to the right. Today the way is crystal clear.' },
-        2: { af: 'Hoenderhok, regs… hoenderhok… HOENDERS! Eiers! Natuurlik — ek kan nie dink sonder my eiers nie! Ek moet gaan kyk wat met die henne fout is.', en: 'Chicken run, to the right… chicken run… CHICKENS! Eggs! Of course — I can’t think without my eggs! I must go and see what’s wrong with the hens.' },
-      } },
-      { id: 'wire', x: 520, y: 345, r: 45, text: {
-        1: { af: 'Een draad by die stutpaal lyk effens slap. Ek sal dit later styf trek.', en: 'One wire by the brace post looks a bit slack. I’ll tighten it later.' },
-        2: { af: 'Die draad hang heeltemal slap! Iets het hier deurgekom — ’n jakkals, of die beeste. En ek kan nie eers dink wat om te doen nie.', en: 'The wire hangs right down! Something got through here — a jackal, or the cattle. And I can’t even think what to do.' },
-      } },
-      { id: 'stream', x: 90, y: 660, r: 55, text: {
-        1: { af: 'Helder water, koel en vars.', en: 'Clear water, cool and fresh.' },
-        2: { af: 'Water… ek het vergeet om die waterkan vol te maak.', en: 'Water… I forgot to fill the water can.' },
-      } },
+      { x: 318, y: 600, r: 55, text: { af: 'Die ou bruggie. Ek het die planke laas jaar vervang.', en: 'The old bridge. I replaced the planks last year.' } },
+      { x: 458, y: 975, r: 40, text: { af: 'Die padwyser: hoenderhok, regs.', en: 'The signpost: chicken run, to the right.' } },
+      { x: 450, y: 1165, r: 60, text: { af: 'Die hek na die kamp. Die skape wei daar anderkant.', en: 'The gate to the camp. The sheep graze over there.' } },
+      { x: 520, y: 345, r: 45, text: { af: 'Die stutpaal. Een draad is effens slap. Ek sal dit later styf trek.', en: 'The brace post. One wire is a bit slack. I’ll tighten it later.' } },
+      { x: 90, y: 660, r: 55, text: { af: 'Die spruit loop! Helder water, koel en vars. Seldsaam in die Karoo.', en: 'The stream is running! Clear water, cool and fresh. Rare in the Karoo.' } },
+      { x: 560, y: 520, r: 50, text: { af: 'Klippe in die spruit. Hier vang die kinders paddavisse in die somer.', en: 'Stones in the stream. The kids catch tadpoles here in summer.' } },
+      { x: 360, y: 420, r: 55, text: { af: '’n Groot bos laventel. Die bye hier maak die beste heuning.', en: 'A big bush of lavender. The bees here make the best honey.' } },
+      { x: 630, y: 350, r: 50, text: { af: 'Die kromboom. Die tarentale slaap snags daarin.', en: 'The crooked tree. The guineafowl sleep in it at night.' } },
+      { x: 360, y: 90, r: 120, text: { af: 'Die Karoo-koppies. Daar bo kry jy die beste uitsig oor die hele plaas.', en: 'The Karoo hills. Up there you get the best view over the whole farm.' } },
+      { x: 60, y: 520, r: 45, text: { af: 'Laventel. Betty se trots — die bye is mal daaroor.', en: 'Lavender. Betty’s pride — the bees love it.' } },
+      { x: 180, y: 680, r: 50, text: { af: 'Ghwarriebos. Die bokke vreet hom tot op die stam as ek nie oppas nie.', en: 'A guarri bush. The goats eat it down to the stem if I’m not careful.' } },
+      { x: 600, y: 870, r: 70, text: { af: 'Spekboom. Hy groei sonder water, net soos ’n Karoo-boer.', en: 'Spekboom. It grows without water, just like a Karoo farmer.' } },
+      { x: 660, y: 450, r: 55, text: { af: 'Die peperboom. Oupa het hom geplant die jaar toe ek gebore is.', en: 'The pepper tree. Grandpa planted it the year I was born.' } },
+      { x: 470, y: 570, r: 50, text: { af: 'Nog laventel. As die wind reg waai, ruik die hele werf daarna.', en: 'More lavender. When the wind is right, the whole yard smells of it.' } },
+      { x: 250, y: 750, r: 45, text: { af: 'Laventel, en ’n akkedis wat op die klip son bak.', en: 'Lavender, and a lizard sunbathing on the stone.' } },
+      { x: 120, y: 1120, r: 60, text: { af: 'Karoobossies. Die skape se kos, en hulle lyk altyd dood. Maar hulle is nie.', en: 'Karoo bushes. The sheep’s food, and they always look dead. But they’re not.' } },
+      { x: 560, y: 1150, r: 60, text: { af: 'Droë gras. Ons wag nou al drie maande vir reën.', en: 'Dry grass. We’ve been waiting three months for rain.' } },
     ],
   },
 };
 
 function load() {
   try {
-    const s = JSON.parse(localStorage.getItem(SAVE));
-    return s && s.day ? s : { ...FRESH(1), place: s?.place ?? 'house' };
+    return JSON.parse(localStorage.getItem(SAVE)) ?? {};
   } catch {
-    return FRESH(1);
+    return {};
   }
 }
 
@@ -321,14 +308,17 @@ export default class PietmanScene extends Phaser.Scene {
   // data: { place, from } coming along a road (from: the exit he arrives
   // by), { place, at } after a resize, or nothing (where he was last time)
   create(data = {}) {
-    const st = load();
-    this.st = st;
-    const placeKey = PLACES[data.place] ? data.place : PLACES[st.place] ? st.place : 'house';
+    const saved = load();
+    // (last time he was indoors)
+    if (!data.place && saved.place === 'inside') {
+      this.scene.start('Inside');
+      return;
+    }
+    const placeKey = PLACES[data.place] ? data.place : PLACES[saved.place] ? saved.place : 'house';
     const place = PLACES[placeKey];
     this.placeKey = placeKey;
     this.place = place;
-    st.place = placeKey;
-    save(st);
+    save({ place: placeKey });
     createPietman(this);
 
     const picKey = `pietman-${place.picture}`;
@@ -380,7 +370,8 @@ export default class PietmanScene extends Phaser.Scene {
 
     const entry = data.from && place.exits[data.from] ? data.from : null;
     const inView = p => p.x > view.left && p.x < view.right && p.y > view.top && p.y < view.bottom;
-    const start = (data.at && inView(data.at) && data.at) || (entry && this.ends[entry]) || place.home;
+    // (out of the front door: on the steps)
+    const start = (data.at && inView(data.at) && data.at) || (entry && this.ends[entry]) || (data.out && { x: 215, y: 452 }) || place.home;
     this.player = new Player(this, {
       ...start,
       dir: 'down',
@@ -390,23 +381,12 @@ export default class PietmanScene extends Phaser.Scene {
       markerScale: UI / z,
     });
     this.player.sprite.setOrigin(0.5, FEET_Y / FRAME_H).setScale(SIZE);
-    this.home = { ...start };
-
     this.armed = {};
     this.leaving = false;
-    this.carding = false;
     if (entry) this.player.walkTo(place.exits[entry].inward.x, place.exits[entry].inward.y);
-    if (!data.at) {
-      this.game.events.emit('location', { name: { af: `${DAY.af} ${st.day} · ${place.name.af}`, en: `${DAY.en} ${st.day} · ${place.name.en}` } });
-    }
-    if (st.morning && placeKey === 'house' && !data.at) {
-      st.morning = false;
-      save(st);
-      this.time.delayedCall(900, () => think(this, this.player.sprite, STORY.morning[st.day]));
-    }
+    if (!data.at && !data.out) this.game.events.emit('location', { name: place.name });
 
     this.input.on('pointerdown', (p) => {
-      if (this.carding) return;
       const { worldX: x, worldY: y } = p;
       if (this.thought) {
         this.thought.destroy();
@@ -414,11 +394,24 @@ export default class PietmanScene extends Phaser.Scene {
       }
       if (this.leaving) return;
       const thing = place.things.find(o => Math.hypot(o.x - x, o.y - y) <= o.r);
+      if (thing?.door) {
+        // in at the front door
+        this.player.walkTo(thing.stand.x, thing.stand.y, () => {
+          this.player.face('up');
+          think(this, this.player.sprite, thing.text);
+          this.leaving = true;
+          this.time.delayedCall(700, () => {
+            this.cameras.main.fadeOut(FADE_MS);
+            this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Inside'));
+          });
+        });
+        return;
+      }
       if (thing) {
         // over to it, then what he thinks of it
         this.player.walkTo(thing.x, thing.y + thing.r + 12, () => {
           this.player.face(thing.y < this.player.y - 20 ? 'up' : thing.x < this.player.x ? 'left' : 'right');
-          think(this, this.player.sprite, this.line(thing));
+          think(this, this.player.sprite, thing.text);
         });
         return;
       }
@@ -433,29 +426,6 @@ export default class PietmanScene extends Phaser.Scene {
     const refit = () => this.scene.restart({ place: placeKey, at: { x: this.player.x, y: this.player.y } });
     this.scale.on('resize', refit);
     this.events.once('shutdown', () => this.scale.off('resize', refit));
-  }
-
-  // What he thinks about `thing` today (and what it does to the story).
-  line(thing) {
-    const { st, placeKey } = this;
-    const id = `${placeKey}.${thing.id}`;
-    if (st.day === 2) {
-      if (id === 'house.crate' && st.missed && !st.keys) {
-        st.keys = true;
-        save(st);
-        return STORY.keysFound;
-      }
-      if (id === 'gate.bakkie' && !st.keys) {
-        st.missed = true;
-        save(st);
-        return STORY.noKeys;
-      }
-      if (id === 'bridge.signpost' && !st.aha) {
-        st.aha = true;
-        save(st);
-      }
-    }
-    return thing.text[st.day] ?? thing.text[1];
   }
 
   // A pulsing arrow at a road's end, pointing off along it.
@@ -478,76 +448,28 @@ export default class PietmanScene extends Phaser.Scene {
     this.tweens.add({ targets: g, alpha: 0.35, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
-  // A full-screen card of story text; a tap (after a moment) goes on.
-  card(text, then) {
-    this.carding = true;
-    this.thought?.destroy();
-    this.player.stop();
-    const cam = this.cameras.main;
-    const z = cam.zoom;
-    const v = cam.worldView;
-    const bg = this.add.rectangle(v.centerX, v.centerY, v.width + 8, v.height + 8, 0x2e1d0c).setDepth(3e5).setAlpha(0);
-    const words = this.add.text(v.centerX, v.centerY, t(text), {
-      fontFamily: FONT, fontStyle: 'bold', fontSize: `${17 * UI}px`, color: '#f8ecd0', align: 'center',
-      wordWrap: { width: Math.min(v.width * z * 0.84, 330 * UI) }, lineSpacing: 5 * UI,
-    }).setOrigin(0.5).setScale(1 / z).setDepth(3e5 + 1).setAlpha(0);
-    this.tweens.add({ targets: bg, alpha: 0.95, duration: 500 });
-    this.tweens.add({ targets: words, alpha: 1, duration: 500, delay: 300 });
-    this.time.delayedCall(1200, () => {
-      this.input.once('pointerdown', () => {
-        bg.destroy();
-        words.destroy();
-        then();
-      });
-    });
-  }
-
-  // Off along a road to another place (or to the end of the day).
+  // Off along a road to another place (or not yet).
   leave(name) {
     const exit = this.place.exits[name];
-    const { st, player } = this;
-    const back = (text) => {
+    const { player } = this;
+    if (exit.closed) {
       // not yet: back a step or two, and why not
       this.armed[name] = false;
       player.walkTo(exit.inward.x, exit.inward.y);
-      think(this, player.sprite, text);
-    };
-    if (exit.closed) return back(exit.closed);
-    if (this.placeKey === 'gate' && name === 'bottom' && st.day === 2 && !st.keys) {
-      st.missed = true;
-      save(st);
-      return back(STORY.noKeysRoad);
-    }
-    if (exit.henhouse) {
-      if (st.day === 2 && !st.aha) return back(STORY.fog);
-      this.leaving = true;
-      const next = st.day === 1 ? FRESH(2) : FRESH(1);
-      this.card(st.day === 1 ? STORY.day1End : STORY.day2End, () => {
-        save(next);
-        this.scene.restart({ place: 'house' });
-      });
-      return undefined;
+      think(this, player.sprite, exit.closed);
+      return;
     }
     this.leaving = true;
     player.stop();
     this.cameras.main.fadeOut(FADE_MS);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart({ place: exit.to, from: exit.arrive }));
-    return undefined;
   }
 
   update(_time, delta) {
-    const { player, st } = this;
+    const { player } = this;
+    if (!player) return;
     player.update(Math.min(delta, 50) / 1000);
-    if (this.leaving || this.carding) return;
-    // day 2: down his own front step, the first time out
-    if (st.day === 2 && !st.stumbled && this.placeKey === 'house' && Math.hypot(player.x - this.home.x, player.y - this.home.y) > 24) {
-      st.stumbled = true;
-      save(st);
-      player.stop();
-      this.tweens.add({ targets: player.sprite, angle: { from: -14, to: 0 }, duration: 420, ease: 'Bounce.easeOut' });
-      think(this, player.sprite, STORY.stumble);
-      return;
-    }
+    if (this.leaving) return;
     // at a road's end (once he's been off it a way): along it
     const name = Object.keys(this.ends).find((n) => {
       const d = Math.hypot(this.ends[n].x - player.x, this.ends[n].y - player.y);
