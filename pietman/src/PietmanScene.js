@@ -15,8 +15,9 @@ import { createPietman, FRAME_H, FEET_Y } from './pietmanSprite.js';
 // - where he can't walk (`blocks`: ellipses [x, y, rx, ry] round the feet of
 //   things, polygons, and fences as lines with a width), above the line
 //   `top` (the hills) neither;
-// - what he can walk behind (`fronts`): a cut-out of the picture (a polygon),
-//   drawn over him while his feet are above its foot line (`base`);
+// - what he can walk behind (`fronts`): a cut-out of the picture (a polygon;
+//   for fences only the dark wood and wire), drawn over him while his feet
+//   are above its foot line (`foot`, along the ground, or level at `base`);
 // - the roads off the picture (`exits`) and what he thinks about things.
 // Pietman himself is pixel art drawn in code, like Boer Johan's farmer
 // (src/pietmanSprite.js).
@@ -41,11 +42,11 @@ const VELD = [
   [512, 895, 30, 22], [210, 995, 30, 18],
 ];
 // The tree on the right: its trunk, and its crown in front of him behind it.
-const TREE = { block: [695, 548, 30, 16], front: { poly: [[605, 395], [605, 530], [720, 565], [720, 395]], base: 552 } };
+const TREE = { block: [695, 548, 30, 16], front: { poly: [[605, 395], [605, 530], [720, 565], [720, 395]], base: 552, key: 'sand' } };
 // The gnarled tree on the hill, top right (windmill, bridge).
 const HILLTREE = {
   block: [612, 412, 20, 10],
-  front: { poly: [[560, 285], [560, 385], [600, 420], [700, 405], [700, 285]], base: 418 },
+  front: { poly: [[560, 285], [560, 385], [600, 420], [700, 405], [700, 285]], base: 418, key: 'sand' },
 };
 
 // The places, down the farm road. Each exit is where a road leaves the picture (`at`), a few
@@ -98,9 +99,9 @@ const PLACES = {
       [30, 400, 35, 22], [20, 295, 25, 18], [470, 425, 30, 16], [600, 350, 25, 12], [700, 265, 22, 16],
     ],
     fronts: [
-      { poly: [[86, 300], [86, 385], [200, 412], [245, 385], [400, 335], [405, 245], [325, 192], [250, 192], [150, 240]], base: 392 },
-      { poly: [[268, 345], [268, 440], [355, 480], [385, 485], [548, 405], [548, 278], [515, 278], [355, 360]], base: 452 },
-      { poly: [[545, 280], [545, 410], [660, 330], [720, 300], [720, 215], [640, 215]], base: 352 },
+      { poly: [[86, 300], [86, 385], [200, 412], [245, 385], [400, 335], [405, 245], [325, 192], [250, 192], [150, 240]], foot: [[88, 368], [205, 404], [398, 330]] },
+      { poly: [[262, 345], [262, 446], [355, 486], [385, 490], [552, 410], [552, 276], [515, 276], [355, 358]], foot: [[280, 432], [365, 472], [540, 398]], key: 'dark' },
+      { poly: [[540, 215], [540, 414], [660, 334], [720, 304], [720, 215]], foot: [[540, 398], [655, 322], [720, 292]], key: 'dark' },
       TREE.front,
     ],
     exits: {
@@ -141,9 +142,9 @@ const PLACES = {
       [490, 412, 30, 16], [540, 382, 25, 14], [700, 265, 22, 16],
     ],
     fronts: [
-      { poly: [[352, 316], [352, 402], [386, 402], [360, 528], [382, 538], [400, 478], [420, 538], [442, 530], [416, 402], [470, 402], [470, 316]], base: 530 },
-      { poly: [[438, 452], [438, 540], [394, 540], [394, 592], [470, 622], [560, 602], [556, 562], [512, 542], [508, 456], [474, 444]], base: 592 },
-      { poly: [[270, 412], [270, 470], [290, 470], [350, 512], [350, 448], [290, 420]], base: 500 },
+      { poly: [[352, 316], [352, 402], [386, 402], [360, 528], [382, 538], [400, 478], [420, 538], [442, 530], [416, 402], [470, 402], [470, 316]], foot: [[360, 528], [440, 530]], key: 'dark' },
+      { poly: [[438, 452], [438, 540], [394, 540], [394, 592], [470, 622], [560, 602], [556, 562], [512, 542], [508, 456], [474, 444]], foot: [[394, 590], [470, 620], [560, 600]] },
+      { poly: [[266, 410], [266, 476], [350, 518], [352, 446], [290, 416]], foot: [[280, 470], [350, 512]], key: 'dark' },
       TREE.front, HILLTREE.front,
     ],
     exits: {
@@ -191,10 +192,10 @@ const PLACES = {
       ...VELD.filter(([x, y]) => !(y < 730 && x < 260)), [245, 762, 55, 22], TREE.block, HILLTREE.block,
     ],
     fronts: [
-      { poly: [[405, 935], [405, 1000], [448, 1078], [478, 1078], [505, 1000], [505, 935]], base: 1072 },
-      { poly: [[268, 1118], [268, 1262], [365, 1282], [548, 1172], [548, 1036], [352, 1138]], base: 1215 },
-      { poly: [[530, 1036], [548, 1172], [720, 1084], [720, 975], [640, 985]], base: 1112 },
-      { poly: [[430, 228], [430, 436], [540, 392], [660, 316], [720, 290], [720, 228]], base: 360 },
+      { poly: [[405, 935], [405, 1000], [448, 1078], [478, 1078], [505, 1000], [505, 935]], base: 1072, key: 'dark' },
+      { poly: [[262, 1112], [262, 1266], [365, 1284], [550, 1174], [550, 1030], [352, 1134]], foot: [[280, 1252], [365, 1268], [540, 1156]], key: 'dark' },
+      { poly: [[530, 1030], [550, 1174], [720, 1086], [720, 970], [640, 980]], foot: [[540, 1156], [655, 1100], [720, 1066]], key: 'dark' },
+      { poly: [[430, 228], [430, 440], [540, 396], [660, 320], [720, 294], [720, 228]], foot: [[450, 432], [536, 386], [652, 312], [720, 284]], key: 'dark' },
       TREE.front, HILLTREE.front,
     ],
     exits: {
@@ -260,6 +261,17 @@ function nearLine(x, y, pts, w) {
     if (Math.hypot(ax + t * dx - x, ay + t * dy - y) < w / 2) return true;
   }
   return false;
+}
+
+// the foot line's height at x (level beyond its ends)
+function footAt(foot, x) {
+  if (x <= foot[0][0]) return foot[0][1];
+  for (let i = 1; i < foot.length; i++) {
+    const [ax, ay] = foot[i - 1];
+    const [bx, by] = foot[i];
+    if (x <= bx) return ay + ((by - ay) * (x - ax)) / (bx - ax);
+  }
+  return foot[foot.length - 1][1];
 }
 
 function blocked(x, y, b) {
@@ -328,9 +340,10 @@ export default class PietmanScene extends Phaser.Scene {
     this.grids[placeKey] ??= walkGrid(place, MW, MH);
     const grid = this.grids[placeKey];
     this.add.image(0, 0, picKey).setOrigin(0).setDepth(-2);
-    // what he can walk behind: cut out of the picture, in front of him while
-    // he's above their foot line
-    place.fronts.forEach(({ poly, base }, i) => {
+    // what he can walk behind: cut out of the picture (only its dark pixels,
+    // wood and wire, for fences: `key` 'dark'; not the sand round a tree:
+    // 'sand'), in front of him while his feet are above its foot line
+    this.fronts = place.fronts.map(({ poly, base, foot, key: keyed }, i) => {
       const key = `${picKey}-front-${i}`;
       const xs = poly.map(p => p[0]);
       const ys = poly.map(p => p[1]);
@@ -340,17 +353,27 @@ export default class PietmanScene extends Phaser.Scene {
         const c = document.createElement('canvas');
         c.width = Math.min(MW, Math.max(...xs)) - x0;
         c.height = Math.min(MH, Math.max(...ys)) - y0;
-        const ctx = c.getContext('2d');
+        const ctx = c.getContext('2d', { willReadFrequently: !!keyed });
         ctx.beginPath();
         poly.forEach(([x, y], j) => (j ? ctx.lineTo(x - x0, y - y0) : ctx.moveTo(x - x0, y - y0)));
         ctx.closePath();
         ctx.clip();
         ctx.drawImage(src, -x0, -y0);
+        if (keyed) {
+          const img = ctx.getImageData(0, 0, c.width, c.height);
+          const d = img.data;
+          for (let k = 0; k < d.length; k += 4) {
+            const [r, g, b] = [d[k], d[k + 1], d[k + 2]];
+            const drop = keyed === 'dark' ? 0.299 * r + 0.587 * g + 0.114 * b >= 110 : r > 180 && g > 125 && b < 150;
+            if (drop) d[k + 3] = 0;
+          }
+          ctx.putImageData(img, 0, 0);
+        }
         this.textures.addCanvas(key, c);
       }
-      this.add.image(x0, y0, key).setOrigin(0).setDepth(base);
+      const image = this.add.image(x0, y0, key).setOrigin(0).setDepth(base ?? 0);
+      return { image, foot: foot ?? [[0, base], [MW, base]] };
     });
-
     // the whole picture, covering the screen, standing still (as in Boer Johan)
     const { width: W, height: H } = this.scale;
     const z = Math.max(W / MW, H / MH);
@@ -469,6 +492,10 @@ export default class PietmanScene extends Phaser.Scene {
     const { player } = this;
     if (!player) return;
     player.update(Math.min(delta, 50) / 1000);
+    // each cut-out in front of him or behind, by its foot line where he is
+    this.fronts.forEach(({ image, foot }) => {
+      image.setDepth(player.y < footAt(foot, player.x) ? player.y + 1 : player.y - 1);
+    });
     if (this.leaving) return;
     // at a road's end (once he's been off it a way): along it
     const name = Object.keys(this.ends).find((n) => {
