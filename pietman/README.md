@@ -16,12 +16,14 @@ windmill, the tank, the stream, the bushes, the hills…) and he walks over and
 says what he thinks of it. The roads run off the picture's edges:
 walk off along one to the next place.
 
-**Inside the farmhouse.** Tap the front door and he goes in: a room drawn as
-pixel art in code, the way Boer Johan's interiors are (`src/InsideScene.js`,
-`src/furniture.js`). Betty, his wife, is at the table, where the Catan board
-is set out: tap the board for a round of dice with her (first to 10 points
-wins), tap Betty to talk, and tap the fireplace, the bookshelf, the wedding
-photo and the rest to look at them. Out of the door is back to the stoep.
+**Inside the farmhouse.** Tap the front door and he goes in: two rooms drawn
+as pixel art in code, the way Boer Johan's interiors are (`src/InsideScene.js`,
+`src/furniture.js`). The main room has the kitchen in the corner, the fireplace
+with the sofa, and the table where Betty, his wife, has the Catan board set
+out: tap the board for a round of dice with her (first to 10 points wins), or
+tap Betty to talk. The door in the back wall goes to the bedroom (the double
+bed, the wedding photo, the bookshelf). Tap anything to look at it. Out of the
+front door is back to the stoep.
 
 The places are painted pictures (`public/assets/<place>.jpg`, 720 × 1280).
 Where he can walk, what he walks behind (cut out of the picture and drawn over
