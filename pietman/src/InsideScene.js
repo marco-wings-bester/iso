@@ -3,7 +3,8 @@ import Player from './Player.js';
 import WalkGrid from './WalkGrid.js';
 import { UI } from './screen.js';
 import { think, say } from './bubble.js';
-import { createSheet, PIETMAN, BETTY, FRAME_H, FEET_Y } from './pietmanSprite.js';
+import { createSheet, PIETMAN, PIETMAN_SHADES, BETTY, FRAME_H, FEET_Y } from './pietmanSprite.js';
+import { load, save, wearingShades } from './save.js';
 import {
   WALL, C, fill, drop, planks, windowLight, windowPane, fireplace, bed, bookshelf, table, dresser, stove,
   chair, rug, plant, chest, frame, doormat, flames,
@@ -19,7 +20,6 @@ import { obj } from './pixelArt.js';
 // - the bedroom: the double bed, the wedding photo, the bookshelf.
 // Tap anything to look at it.
 
-const SAVE = 'boer-pietman';
 const FADE_MS = 250;
 const SPEED = 75; // sprite px a second
 const BODY = 5; // half his width, keeping him off walls and furniture
@@ -194,21 +194,7 @@ const BUILDS = [
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const die = () => 1 + Math.floor(Math.random() * 6);
 
-function load() {
-  try {
-    return JSON.parse(localStorage.getItem(SAVE)) ?? {};
-  } catch {
-    return {};
-  }
-}
 
-function save(data) {
-  try {
-    localStorage.setItem(SAVE, JSON.stringify(data));
-  } catch {
-    // private mode
-  }
-}
 
 // Where his feet can go in `room`: the floor, round the furniture, and out
 // through the bottom door.
@@ -246,7 +232,9 @@ export default class InsideScene extends Phaser.Scene {
     }
     this.add.image(0, 0, key).setOrigin(0).setDepth(-1);
     room.animate?.(this);
-    createSheet(this, 'pietman-px', PIETMAN, 1);
+    const shades = wearingShades();
+    const sheet = shades ? 'pietman-px-shades' : 'pietman-px';
+    createSheet(this, sheet, shades ? PIETMAN_SHADES : PIETMAN, 1);
     createSheet(this, 'betty-px', BETTY, 1);
 
     const { width: W, height: H } = this.scale;
@@ -259,7 +247,7 @@ export default class InsideScene extends Phaser.Scene {
     // in through the back-wall door: just in front of it, coming in
     const innerX = room.inner ? room.inner.x + room.inner.w / 2 : doorX;
     const start = data.at ?? (data.from === 'inner' ? { x: innerX, y: wallH + 4 } : { x: doorX, y: h - 3 });
-    this.player = new Player(this, { ...start, dir: data.from === 'inner' ? 'down' : 'up', texture: 'pietman-px', speed: SPEED, grid, markerScale: UI / z });
+    this.player = new Player(this, { ...start, dir: data.from === 'inner' ? 'down' : 'up', texture: sheet, speed: SPEED, grid, markerScale: UI / z });
     this.player.sprite.setOrigin(0.5, FEET_Y / FRAME_H);
     if (!data.at) this.player.walkTo(start.x, data.from === 'inner' ? wallH + 20 : h - 26);
     this.betty = null;
