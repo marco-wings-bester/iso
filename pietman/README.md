@@ -13,7 +13,7 @@ Boer Johan: the map stands still and he walks about on it):
 
 Tap where he should walk; tap almost anything (the bakkie, its tyres, the
 windmill, the tank, the stream, the bushes, the hills…) and he walks over and
-says what he thinks of it. The arrows at the picture's edges are the roads:
+says what he thinks of it. The roads run off the picture's edges:
 walk off along one to the next place.
 
 **Inside the farmhouse.** Tap the front door and he goes in: a room drawn as
