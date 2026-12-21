@@ -2,6 +2,7 @@ import { hasFlag, setFlag } from './state.js';
 import { think } from './bubble.js';
 import { line } from './hints.js';
 import { FRAME_H, FEET_Y } from './constants.js';
+import { today, TUESDAY } from './days.js';
 
 // Boer Johan's bicycle. It lives in the barn, on its stand (ROOMS.barn.bike);
 // once he's had the cafe's coffee (before that he's too busy), tapping it
@@ -11,9 +12,10 @@ import { FRAME_H, FEET_Y } from './constants.js';
 // barn is the only place it goes in (riding in there, he leaves it on its
 // stand); going into any other building, he leaves it outside the door
 // (`parked`: the scene and where), and tapping it there gets him back on. A
-// good long ride (`TIRING` seconds of pedalling) tires him out
-// ('tired', and 'exercised'), so he can sleep (even after the cafe's
-// coffee). Kept for this visit only: a reload puts it back in the barn.
+// good long ride (`TIRING` seconds of pedalling) on Tuesday, the day of the
+// coffee, tires him out ('tired', and 'exercised'), so he can sleep (even
+// after the cafe's coffee). Other days he can ride it all he likes, but it
+// doesn't tire him enough to sleep: each day has its own story for that. Kept for this visit only: a reload puts it back in the barn.
 
 export const SPEED = 1.7;  // times his walking speed
 export const TIRING = 15; // seconds of pedalling
@@ -60,10 +62,11 @@ export function tapParked(scene, x, y) {
 }
 
 // A frame of `dt` seconds in `scene`, in which he `moved`: if that was on the
-// bike (and he isn't tired already), it counts towards tiring him out.
+// bike on Tuesday (and he isn't tired already), it counts towards tiring
+// him out; other days it doesn't.
 // (Sleeping, or the cafe's coffee, starts the count again.)
 export function pedal(scene, moved, dt) {
-  if (!bike.riding || !moved || hasFlag('tired')) return;
+  if (!bike.riding || !moved || hasFlag('tired') || today() !== TUESDAY) return;
   bike.pedalled += dt;
   if (bike.pedalled < TIRING) return;
   setFlag('tired');

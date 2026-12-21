@@ -9,6 +9,7 @@ const NAMES = {
   en: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
 };
 
+export const TUESDAY = 1; // the cafe's coffee, and a bike ride to tire him out (src/bike.js)
 export const THURSDAY = 3; // Derik's braai (src/DerikScene.js)
 export const SATURDAY = 5; // Johan's date with Steffi (src/steffiHouse.js)
 export const SUNDAY = 6;

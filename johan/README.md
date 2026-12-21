@@ -54,15 +54,16 @@ the coffee he'd love to, but he's got other things to do today): from
 then on he rides it everywhere he'd walk, only faster: the farm, the
 crossroads, the beach, and indoors too (`src/bike.js`; the sprite is drawn in
 `src/CharacterSprite.js`). The barn is the only place it's put away: ride in
-there and he leaves it on its stand. A good long ride tires him out, and
-then he can sleep.
+there and he leaves it on its stand. On Tuesday a good long ride tires him
+out, and then he can sleep; other days he can ride it, but it doesn't tire
+him enough to sleep.
 
 **Days.** The game is a week long: the story starts on a **Monday**, each
 night is a new day, and after Sunday night the week, and the game, is done
 (under the stars, "the week is done!", then a new week). Each night is a new day
 (`src/days.js`; the day is always shown at the top of the screen, and in the menu). Farmer Jones only goes to
-sleep when he's tired: after eating the pie, or after a good long bike ride
-(coffee wakes him up again). Then the room goes dark, and the night passes
+sleep when he's tired: after eating the pie, after Tuesday's good long bike
+ride (coffee wakes him up again), or once the day's story is done. Then the room goes dark, and the night passes
 over the farm as a pixel-art animation (`src/night.js`): the sun setting in
 gold and pink, dusk, stars and the moon going down behind the hills (a
 shooting star, the farmhouse's windows lit), first light and the sun coming
