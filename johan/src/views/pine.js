@@ -7,7 +7,9 @@ import { hash, mix, band, pixels, rgb, GRASS } from './art.js';
 // under it, and pine cones lying about. Tapping a cone gives it a little
 // hop. A secret: the bottom right cone, then the top right one, opens the
 // day select (`scene.close` then the game event 'days', src/menu.js).
-// Anything else looks away.
+// A robin sits out on the boughs: it looks about, sings, hops to another
+// bough now and then, and if he taps it, it flies off and comes back a
+// little later. Anything else looks away.
 
 const SKY = [[118, 176, 228], [140, 192, 236], [170, 210, 242], [204, 228, 246]];
 const NEEDLES = [[22, 52, 32], [32, 72, 44], [46, 96, 56], [66, 124, 70], [96, 152, 86]];
@@ -131,8 +133,139 @@ function coneTexture(scene, key, w, h) {
   return key;
 }
 
+// Where the robin can sit: out on a bough of tiers 2–5, left or right, on
+// the top of its needles just in from the tip.
+function perches(w, h) {
+  const { k, cx, tiers } = geometry(w, h);
+  const out = [];
+  [2, 3, 4, 5].forEach(i => [-1, 1].forEach(side => {
+    const { top, bottom, hw } = tiers[i];
+    const u = 0.74;
+    out.push({ x: Math.round(cx + side * u * hw), y: Math.round(top + ((u - 0.28) / 0.72) * (bottom - top) + 1.5 * k) });
+  }));
+  return out;
+}
+
+// The robin, the farm's bird (src/ambient.js) seen up close, facing right:
+// 0 perched, 1 singing, 2–3 flying.
+const BIRD_W = 11;
+const BIRD_H = 8;
+function birdTexture(scene) {
+  const key = 'pov-robin';
+  if (scene.textures.exists(key)) scene.textures.remove(key);
+  const fw = BIRD_W + 2;
+  const fh = BIRD_H + 2;
+  const tex = scene.textures.createCanvas(key, fw * 4, fh);
+  const ctx = tex.getContext();
+  const BR = '#8c5430', BRd = '#5e3820', OR = '#e8703a', ORd = '#c85a2a', PALE = '#e8d4b4', EYE = '#1a1008', BEAK = '#f0c040', LEG = '#c08040';
+  const body = (r) => {
+    r(2, 2, 6, 4, BR); r(3, 5, 4, 1, PALE); r(6, 3, 2, 3, OR); r(5, 4, 1, 1, ORd);
+  };
+  const head = (r, open) => {
+    r(6, 0, 3, 3, BR); r(7, 2, 2, 1, OR); r(7, 1, 1, 1, EYE);
+    if (open) { r(9, 0, 1, 1, BEAK); r(9, 2, 1, 1, BEAK); } else r(9, 1, 1, 1, BEAK);
+  };
+  const frames = [
+    r => { r(0, 3, 2, 1, BRd); r(0, 4, 3, 1, BRd); body(r); r(3, 3, 3, 1, BRd); head(r, false); r(4, 6, 1, 2, LEG); r(6, 6, 1, 2, LEG); },
+    r => { r(0, 2, 2, 1, BRd); r(0, 3, 3, 1, BRd); body(r); r(3, 3, 3, 1, BRd); head(r, true); r(4, 6, 1, 2, LEG); r(6, 6, 1, 2, LEG); },
+    r => { r(0, 3, 3, 1, BRd); body(r); r(2, 0, 2, 2, BRd); r(3, 1, 3, 2, BRd); head(r, false); },
+    r => { r(0, 3, 3, 1, BRd); body(r); r(3, 5, 3, 2, BRd); r(4, 7, 2, 1, BRd); head(r, false); },
+  ];
+  frames.forEach((paint, i) => {
+    obj(ctx, i * fw + 1, 1, BIRD_W, BIRD_H, paint);
+    tex.add(i, 0, i * fw, 0, fw, fh);
+  });
+  tex.refresh();
+  tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  return key;
+}
+
+function robin(scene, w, h, k) {
+  const key = birdTexture(scene);
+  const spots = perches(w, h);
+  let at = spots[3];
+  const bird = scene.add.sprite(at.x, at.y, key, 0).setOrigin(0.5, 1).setScale(k).setDepth(5);
+  const state = { bird, away: false, flying: false, timer: null };
+  scene.robin = state;
+
+  const fly = (from, to, arc, ms, then) => {
+    state.flying = true;
+    bird.setFlipX(to.x < from.x);
+    let flap = 0;
+    scene.tweens.addCounter({
+      from: 0, to: 1, duration: ms, ease: 'Sine.easeInOut',
+      onUpdate: (tw) => {
+        const t = tw.getValue();
+        bird.setPosition(Math.round(from.x + (to.x - from.x) * t), Math.round(from.y + (to.y - from.y) * t - Math.sin(Math.PI * t) * arc));
+        bird.setFrame(2 + ((flap++ >> 2) % 2));
+      },
+      onComplete: () => { state.flying = false; bird.setFrame(0); then?.(); },
+    });
+  };
+
+  const sing = () => {
+    let n = 0;
+    scene.time.addEvent({
+      delay: 160, repeat: 5,
+      callback: () => {
+        if (state.flying || state.away) return;
+        bird.setFrame(n++ % 2 ? 0 : 1);
+        if (n % 2) note();
+      },
+    });
+  };
+  const note = () => {
+    const dir = bird.flipX ? -1 : 1;
+    const x = bird.x + dir * 5 * k;
+    const y = bird.y - 8 * k;
+    const s = Math.max(1, Math.round(k));
+    const g = scene.add.container(x, y).setDepth(6);
+    g.add(scene.add.rectangle(0, 0, 2 * s, s, 0xffffff).setOrigin(0));
+    g.add(scene.add.rectangle(s, -2 * s, s, 2 * s, 0xffffff).setOrigin(0));
+    scene.tweens.add({ targets: g, x: x + dir * 6 * k, y: y - 8 * k, alpha: 0, duration: 900, onComplete: () => g.destroy() });
+  };
+
+  // Now and then: look the other way, sing, bob, or hop to another bough.
+  const idle = () => {
+    state.timer = scene.time.delayedCall(1400 + Math.random() * 2200, () => {
+      if (!state.away && !state.flying) {
+        const r = Math.random();
+        if (r < 0.3) bird.setFlipX(!bird.flipX);
+        else if (r < 0.6) sing();
+        else if (r < 0.8) {
+          const next = Phaser.Utils.Array.GetRandom(spots.filter(p => p !== at));
+          const from = at;
+          at = next;
+          fly(from, next, 10 * k, 700 + Math.abs(next.x - from.x) * 6, () => bird.setFlipX(Math.random() < 0.5));
+        } else {
+          scene.tweens.add({ targets: bird, y: bird.y - k, duration: 90, yoyo: true, repeat: 1 });
+        }
+      }
+      idle();
+    });
+  };
+  idle();
+
+  // Startled: off over the top of the view, back a while later.
+  state.startle = () => {
+    state.away = true;
+    const from = { x: bird.x, y: bird.y };
+    const side = Math.random() < 0.5 ? -1 : 1;
+    fly(from, { x: side < 0 ? -12 * k : w + 12 * k, y: -10 * k }, 6 * k, 900, () => {
+      bird.setVisible(false);
+      scene.time.delayedCall(4000 + Math.random() * 4000, () => {
+        at = Phaser.Utils.Array.GetRandom(spots);
+        const back = side < 0 ? w + 12 * k : -12 * k;
+        bird.setVisible(true).setPosition(back, -10 * k);
+        fly({ x: back, y: -10 * k }, at, -8 * k, 1400, () => { state.away = false; });
+      });
+    });
+  };
+}
+
 function animate(scene, w, h) {
   const { k, cones, horizon } = geometry(w, h);
+  robin(scene, w, h, k);
   const big = coneTexture(scene, 'pov-cone', Math.round(8 * k), Math.round(11 * k));
   const small = coneTexture(scene, 'pov-cone-far', Math.round(6 * k), Math.round(8 * k));
   scene.cones = cones.map(c => ({ ...c, img: scene.add.image(c.x, c.y, c.big ? big : small).setOrigin(0.5, 1).setDepth(5) }));
@@ -153,10 +286,16 @@ function animate(scene, w, h) {
   });
 }
 
-// Tapping a cone: it hops; the bottom right one and then the top right one
-// open the day select. Anything else isn't ours: the view closes.
+// Tapping the robin: it flies off. Tapping a cone: it hops; the bottom
+// right one and then the top right one open the day select. Anything else
+// isn't ours: the view closes.
 function tap(scene, x, y) {
   const { k } = geometry(scene.pov.w, scene.pov.h);
+  const robinAt = scene.robin;
+  if (robinAt && !robinAt.away && !robinAt.flying && Math.hypot(robinAt.bird.x - x, robinAt.bird.y - 4 * k - y) < 9 * k) {
+    robinAt.startle();
+    return true;
+  }
   const cone = scene.cones.find(c => Math.hypot(c.x - x, c.y - (c.big ? 5 : 3.5) * k - y) < (c.big ? 9 : 7) * k);
   if (!cone) return false;
   scene.tweens.killTweensOf(cone.img);
