@@ -8,7 +8,7 @@ GitHub Pages, which puts both on one site:
 | Game | Folder | Address |
 | --- | --- | --- |
 | **Boer Johan**: the story-driven week on the farm, the beach and the town | [`johan/`](johan/README.md) | https://marco-wings-bester.github.io/iso/johan/ |
-| **Boer Pietman**: a Karoo farm in painted pixel-art pictures, his farmhouse, Betty and a game of Catan | [`pietman/`](pietman/README.md) | https://marco-wings-bester.github.io/iso/pietman/ |
+| **Boer Pietman**: a Karoo farm in painted pixel-art pictures, his farmhouse, Betty and a game of Catan, and a seat in the bakkie | [`pietman/`](pietman/README.md) | https://marco-wings-bester.github.io/iso/pietman/ |
 
 ```
 npm install
