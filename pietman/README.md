@@ -25,6 +25,12 @@ tap Betty to talk. The door in the back wall goes to the bedroom (the double
 bed, the wedding photo, the bookshelf). Tap anything to look at it. Out of the
 front door is back to the stoep.
 
+**In the bakkie.** Tap the bakkie by the farm gate and he climbs in at the
+driver's door: the view from behind the wheel is a painted picture too
+(`public/assets/bakkie.jpg`, `src/BakkieScene.js`). Tap the cap, the eggs, the
+flask, the radio, the keys and the rest to look at them; "Klim uit" is back
+out by the gate.
+
 The places are painted pictures (`public/assets/<place>.jpg`, 720 × 1280).
 Where he can walk, what he walks behind (cut out of the picture and drawn over
 him), the roads out and what he says are marked by hand on each picture in

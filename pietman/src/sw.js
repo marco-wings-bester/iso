@@ -5,7 +5,7 @@
 // get out of step with the code that uses them.
 const PREFIX = 'boer-pietman-';
 const CACHE = `${PREFIX}__BUILD_ID__`;
-const PICTURES = ['house.jpg', 'gate.jpg', 'windmill.jpg', 'bridge.jpg'];
+const PICTURES = ['house.jpg', 'gate.jpg', 'windmill.jpg', 'bridge.jpg', 'bakkie.jpg'];
 const PRECACHE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', ...PICTURES.map(p => `assets/${p}?v=__BUILD_ID__`)];
 
 self.addEventListener('install', (event) => {

@@ -3,6 +3,7 @@ import Player from './Player.js';
 import WalkGrid from './WalkGrid.js';
 import { UI } from './screen.js';
 import { think } from './bubble.js';
+import { BAKKIE_DOOR } from './BakkieScene.js';
 import { createPietman, FRAME_H, FEET_Y } from './pietmanSprite.js';
 
 /* global __BUILD_ID__ */
@@ -111,7 +112,7 @@ const PLACES = {
     things: [
       { x: 200, y: 385, r: 18, text: { af: 'Die bande het nog lekker tread. Goeie Karoo-bande.', en: 'The tyres still have good tread. Proper Karoo tyres.' } },
       { x: 330, y: 215, r: 28, text: { af: 'Agterop: ’n draadrol, ’n graaf en ’n lekker koue boks.', en: 'In the back: a roll of wire, a spade and a nice cold box.' } },
-      { x: 245, y: 295, r: 90, text: { af: 'Wow, Toyota Hilux bakkie, dis hom! Regtig betroubaar.', en: 'Wow, a Toyota Hilux bakkie, that’s the one! Really reliable.' } },
+      { x: 245, y: 295, r: 90, door: 'Bakkie', stand: BAKKIE_DOOR, text: { af: 'Wow, Toyota Hilux bakkie, dis hom! Regtig betroubaar.', en: 'Wow, a Toyota Hilux bakkie, that’s the one! Really reliable.' } },
       { x: 450, y: 385, r: 55, text: { af: 'Die plaashek. Hy hang ’n bietjie laag, maar hy hou die beeste in.', en: 'The farm gate. It hangs a little low, but it keeps the cattle in.' } },
       { x: 640, y: 290, r: 40, text: { af: 'Die heining. Vyf drade, styf gespan. Ek het elke paal self ingeslaan.', en: 'The fence. Five wires, pulled tight. I hammered in every post myself.' } },
       { x: 360, y: 90, r: 120, text: { af: 'Die Karoo-koppies. Daar bo kry jy die beste uitsig oor die hele plaas.', en: 'The Karoo hills. Up there you get the best view over the whole farm.' } },
@@ -324,8 +325,9 @@ export default class PietmanScene extends Phaser.Scene {
   create(data = {}) {
     const saved = load();
     // (last time he was indoors)
-    if (!data.place && saved.place === 'inside') {
-      this.scene.start('Inside');
+    // (or in the bakkie)
+    if (!data.place && (saved.place === 'inside' || saved.place === 'bakkie')) {
+      this.scene.start(saved.place === 'inside' ? 'Inside' : 'Bakkie');
       return;
     }
     const placeKey = PLACES[data.place] ? data.place : PLACES[saved.place] ? saved.place : 'house';
@@ -408,7 +410,7 @@ export default class PietmanScene extends Phaser.Scene {
     this.armed = {};
     this.leaving = false;
     if (entry) this.player.walkTo(place.exits[entry].inward.x, place.exits[entry].inward.y);
-    if (!data.at && !data.out) this.game.events.emit('location', { name: place.name });
+    if ((!data.at && !data.out) || data.named) this.game.events.emit('location', { name: place.name });
 
     this.input.on('pointerdown', (p) => {
       const { worldX: x, worldY: y } = p;
@@ -419,14 +421,15 @@ export default class PietmanScene extends Phaser.Scene {
       if (this.leaving) return;
       const thing = place.things.find(o => Math.hypot(o.x - x, o.y - y) <= o.r);
       if (thing?.door) {
-        // in at the front door
+        // in at the front door, or into the bakkie
+        const into = thing.door === true ? 'Inside' : thing.door;
         this.player.walkTo(thing.stand.x, thing.stand.y, () => {
           this.player.face('up');
           think(this, this.player.sprite, thing.text);
           this.leaving = true;
-          this.time.delayedCall(700, () => {
+          this.time.delayedCall(into === 'Inside' ? 700 : 1600, () => {
             this.cameras.main.fadeOut(FADE_MS);
-            this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Inside'));
+            this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(into));
           });
         });
         return;
