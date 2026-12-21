@@ -9,7 +9,7 @@ import { createPietman, FRAME_H, FEET_Y } from './pietmanSprite.js';
 
 // Boer Pietman, on a Karoo farm. Each place is one still, painted picture
 // (public/assets/<place>.jpg, 720×1280), covering the screen, and he walks
-// about on it; a road off its edge (marked with an arrow) takes him to the
+// about on it; a road off its edge takes him to the
 // next place. Down the farm road: the farmhouse, the bakkie at the farm gate,
 // the windmill, the bridge. Per place, by hand, on the picture:
 // - where he can't walk (`blocks`: ellipses [x, y, rx, ry] round the feet of
@@ -388,7 +388,6 @@ export default class PietmanScene extends Phaser.Scene {
     this.ends = {};
     Object.entries(place.exits).forEach(([name, e]) => {
       this.ends[name] = onView(e.at);
-      this.arrow(this.ends[name], e.inward, z);
     });
 
     const entry = data.from && place.exits[data.from] ? data.from : null;
@@ -449,26 +448,6 @@ export default class PietmanScene extends Phaser.Scene {
     const refit = () => this.scene.restart({ place: placeKey, at: { x: this.player.x, y: this.player.y } });
     this.scale.on('resize', refit);
     this.events.once('shutdown', () => this.scale.off('resize', refit));
-  }
-
-  // A pulsing arrow at a road's end, pointing off along it.
-  arrow(end, inward, z) {
-    const len = Math.hypot(end.x - inward.x, end.y - inward.y) || 1;
-    const dx = (end.x - inward.x) / len;
-    const dy = (end.y - inward.y) / len;
-    const s = (9 * UI) / z;
-    const cx = end.x - dx * s * 1.6;
-    const cy = end.y - dy * s * 1.6;
-    const pts = [
-      { x: cx + dx * s, y: cy + dy * s },
-      { x: cx - dx * s - dy * s, y: cy - dy * s + dx * s },
-      { x: cx - dx * s * 0.4, y: cy - dy * s * 0.4 },
-      { x: cx - dx * s + dy * s, y: cy - dy * s - dx * s },
-    ];
-    const g = this.add.graphics().setDepth(9e4);
-    g.fillStyle(0xf8ecd0, 1).fillPoints(pts, true);
-    g.lineStyle((2 * UI) / z, 0x2e1d0c, 1).strokePoints(pts, true, true);
-    this.tweens.add({ targets: g, alpha: 0.35, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   // Off along a road to another place (or not yet).
