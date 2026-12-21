@@ -128,6 +128,18 @@ const BETTY_SKIRT = {
 };
 
 export const PIETMAN = { palette: PIETMAN_PALETTE, upper: UPPER };
+
+// Pietman with his sunglasses on (from the bakkie's dashboard): dark lenses
+// with a glint, over his eyes.
+const withRow = (rows, i, row) => rows.map((r, j) => (j === i ? row : r));
+export const PIETMAN_SHADES = {
+  palette: { ...PIETMAN_PALETTE, z: '#24242a', Z: '#6a7a8a' },
+  upper: {
+    down: withRow(UPPER.down, 8, '....xZzxZzxs....'),
+    up: UPPER.up,
+    left: withRow(UPPER.left, 8, '....ZzxxxsRr....'),
+  },
+};
 export const BETTY = { palette: BETTY_PALETTE, upper: BETTY_UPPER, skirt: BETTY_SKIRT };
 
 // Legs: shorts, a knee, long socks and a veldskoen; drawn below the torso.
@@ -232,4 +244,9 @@ export function createSheet(scene, key, who = PIETMAN, p = ART_PX) {
   if (p === 1) tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
 }
 
-export const createPietman = scene => createSheet(scene, 'pietman');
+// his sheet outdoors, with or without his sunglasses; returns its key
+export function createPietman(scene, shades = false) {
+  const key = shades ? 'pietman-shades' : 'pietman';
+  createSheet(scene, key, shades ? PIETMAN_SHADES : PIETMAN);
+  return key;
+}

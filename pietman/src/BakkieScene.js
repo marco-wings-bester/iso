@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { UI } from './screen.js';
 import { think, FONT } from './bubble.js';
+import { save, wearingShades, setShades } from './save.js';
 
 // In the bakkie: Pietman climbs in at the driver's door (by the farm gate)
 // and this is what he sees from behind the wheel, a painted picture
@@ -8,7 +9,6 @@ import { think, FONT } from './bubble.js';
 // places. Tap anything in the cab to look at it; "Klim uit" (or the door)
 // is back out by the gate.
 
-const SAVE = 'boer-pietman';
 const FADE_MS = 250;
 const PICTURE = 'bakkie';
 // where he stands when he climbs out (gate picture px, by the driver's door)
@@ -20,7 +20,6 @@ const THINGS = [
   { x: 96, y: 945, r: 55, text: { af: 'Eiers vir die dorp. Ek moet stadig ry oor die sinkplaat, anders is dit roereier.', en: 'Eggs for town. I must drive slowly over the corrugations, or it’s scrambled eggs.' } },
   { x: 180, y: 900, r: 40, text: { af: 'Die plaaskaart op die knipbord. Elke kamp, elke drinkbak, elke hek.', en: 'The farm map on the clipboard. Every camp, every trough, every gate.' } },
   { x: 173, y: 506, r: 50, text: { af: 'My ou pet. Hy het al meer son gesien as ek.', en: 'My old cap. It has seen more sun than I have.' } },
-  { x: 269, y: 522, r: 30, text: { af: 'My sonbril. Teen die Karoo-son help niks anders nie.', en: 'My sunglasses. Nothing else helps against the Karoo sun.' } },
   { x: 378, y: 525, r: 36, text: { af: 'My notaboekie: diesel, lekke, en wat ek nie moet vergeet nie. Ek vergeet in elk geval.', en: 'My notebook: diesel, leaks, and what not to forget. I forget anyway.' } },
   { x: 352, y: 243, r: 60, text: { af: 'In die truspieëltjie: net stof en die pad terug huis toe.', en: 'In the rear-view mirror: just dust and the road back home.' } },
   { x: 250, y: 614, r: 32, text: { af: 'Die tweerigtingradio. “Pietman hier, oor.” Net die bure luister.', en: 'The two-way radio. “Pietman here, over.” Only the neighbours listen.' } },
@@ -37,15 +36,50 @@ const THINGS = [
   { x: 360, y: 330, r: 330, text: { af: 'Deur die voorruit: die koppies, die doringbome en die plaaspad. Mooiste uitsig in die land.', en: 'Through the windscreen: the hills, the thorn trees and the farm road. The best view in the land.' } },
   { x: 540, y: 1150, r: 110, text: { af: 'My sitplek. Hy het die vorm van my aangeneem.', en: 'My seat. It has taken on my shape.' } },
 ];
+// his sunglasses, on the dashboard until he puts them on (then that bit of
+// the dashboard is painted over: SHADES.patch)
+const SHADES = {
+  x: 277, y: 520, r: 36,
+  patch: { x: 236, y: 498, w: 82, h: 45, from: 318, every: 8 },
+  on: { af: 'Sonbril op! Nou lyk ek soos ’n regte Karoo-boer. Teen dié son help niks anders nie.', en: 'Sunglasses on! Now I look like a real Karoo farmer. Nothing else helps against this sun.' },
+  off: { af: 'Sonbril af, terug op die paneelbord. Hy lê altyd hier.', en: 'Sunglasses off, back on the dashboard. That’s where they always live.' },
+};
+
 // the passenger door, on the left: out (round to his own door)
 const DOOR = { x: 30, y: 1060, r: 70 };
 
-function save(data) {
-  try {
-    localStorage.setItem(SAVE, JSON.stringify(data));
-  } catch {
-    // private mode
+
+// The dashboard where his sunglasses lie, without them: each column copied
+// from the bare dashboard just to their right, eased into what's below.
+function dashWithout(scene, src) {
+  const key = 'pietman-bakkie-bare';
+  if (scene.textures.exists(key)) return key;
+  const { x, y, w, h, from, every } = SHADES.patch;
+  const tex = scene.textures.createCanvas(key, w, h);
+  const ctx = tex.getContext();
+  const read = document.createElement('canvas');
+  read.width = w + every + 2;
+  read.height = h + 1;
+  const rc = read.getContext('2d', { willReadFrequently: true });
+  rc.drawImage(src, x, y, read.width, read.height, 0, 0, read.width, read.height);
+  const px = rc.getImageData(0, 0, read.width, read.height).data;
+  const at = (cx, cy) => (cy * read.width + cx) * 4;
+  const out = ctx.createImageData(w, h);
+  const fade = 6; // rows eased into the dashboard below
+  for (let cx = 0; cx < w; cx++) {
+    const sx = from - x + (cx % every);
+    for (let cy = 0; cy < h; cy++) {
+      const t = Math.max(0, (cy - (h - fade)) / fade);
+      const a = at(sx, cy);
+      const b = at(cx, h); // the row just below
+      const o = (cy * w + cx) * 4;
+      for (let k = 0; k < 3; k++) out.data[o + k] = Math.round(px[a + k] * (1 - t) + px[b + k] * t);
+      out.data[o + 3] = 255;
+    }
   }
+  ctx.putImageData(out, 0, 0);
+  tex.refresh();
+  return key;
 }
 
 export default class BakkieScene extends Phaser.Scene {
@@ -65,6 +99,7 @@ export default class BakkieScene extends Phaser.Scene {
     const MW = src.width;
     const MH = src.height;
     this.add.image(0, 0, key).setOrigin(0);
+    this.bare = this.add.image(SHADES.patch.x, SHADES.patch.y, dashWithout(this, src)).setOrigin(0).setVisible(wearingShades());
     const { width: W, height: H } = this.scale;
     const z = Math.max(W / MW, H / MH);
     const cam = this.cameras.main;
@@ -98,6 +133,13 @@ export default class BakkieScene extends Phaser.Scene {
       }
       if (Math.hypot(DOOR.x - x, DOOR.y - y) <= DOOR.r) {
         this.climbOut();
+        return;
+      }
+      if (Math.hypot(SHADES.x - x, SHADES.y - y) <= SHADES.r) {
+        const on = !wearingShades();
+        setShades(on);
+        this.bare.setVisible(on);
+        think(this, { x: SHADES.x, y: SHADES.y }, on ? SHADES.on : SHADES.off);
         return;
       }
       const thing = THINGS.find(o => Math.hypot(o.x - x, o.y - y) <= o.r);

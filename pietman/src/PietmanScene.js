@@ -5,6 +5,7 @@ import { UI } from './screen.js';
 import { think } from './bubble.js';
 import { BAKKIE_DOOR } from './BakkieScene.js';
 import { createPietman, FRAME_H, FEET_Y } from './pietmanSprite.js';
+import { load, save, wearingShades } from './save.js';
 
 /* global __BUILD_ID__ */
 
@@ -27,7 +28,6 @@ import { createPietman, FRAME_H, FEET_Y } from './pietmanSprite.js';
 // front door and he goes inside (src/InsideScene.js), where Betty is.
 // Where he is is kept (localStorage), so he comes back there.
 
-const SAVE = 'boer-pietman';
 const FADE_MS = 250;
 const SPEED = 135; // page px a second (Boer Johan walks at 120)
 const CELL = 8; // walk grid cells, picture px
@@ -228,21 +228,7 @@ const PLACES = {
   },
 };
 
-function load() {
-  try {
-    return JSON.parse(localStorage.getItem(SAVE)) ?? {};
-  } catch {
-    return {};
-  }
-}
 
-function save(data) {
-  try {
-    localStorage.setItem(SAVE, JSON.stringify(data));
-  } catch {
-    // private mode: for this visit only
-  }
-}
 
 function inPoly(x, y, poly) {
   let inside = false;
@@ -335,7 +321,7 @@ export default class PietmanScene extends Phaser.Scene {
     this.placeKey = placeKey;
     this.place = place;
     save({ place: placeKey });
-    createPietman(this);
+    const sheet = createPietman(this, wearingShades());
 
     const picKey = `pietman-${place.picture}`;
     const src = this.textures.get(picKey).getSourceImage();
@@ -401,7 +387,7 @@ export default class PietmanScene extends Phaser.Scene {
     this.player = new Player(this, {
       ...start,
       dir: 'down',
-      texture: 'pietman',
+      texture: sheet,
       speed: (SPEED * UI) / z,
       grid,
       markerScale: UI / z,

@@ -29,7 +29,9 @@ front door is back to the stoep.
 driver's door: the view from behind the wheel is a painted picture too
 (`public/assets/bakkie.jpg`, `src/BakkieScene.js`). Tap the cap, the eggs, the
 flask, the radio, the keys and the rest to look at them; "Klim uit" is back
-out by the gate.
+out by the gate. His sunglasses lie on the dashboard: tap them and he puts them on,
+and keeps them on wherever he goes (`src/save.js` keeps it), until he puts
+them back.
 
 The places are painted pictures (`public/assets/<place>.jpg`, 720 × 1280).
 Where he can walk, what he walks behind (cut out of the picture and drawn over
