@@ -110,8 +110,8 @@ export async function atPortrait(scene) {
     if (hasFlag('dateGo')) return;
     await converse(scene, cast(scene), [
       ['steffi', { af: 'Dis ek en my oupa. Hy het my geleer om goud te pan.', en: 'That’s me and my oupa. He taught me to pan for gold.' }],
-      ['jones', { af: 'Dis seker hoekom jy so lief is vir die rivier.', en: "That must be why you love the river so much." }],
-      ['steffi', { af: 'Presies! O jinne, kyk hoe laat is dit! Dis amper seweuur. Ek dink ons moet nou gaan.', en: "Exactly! Oh goodness, look at the time! It's nearly seven. I think we ought to go now." }],
+      ['jones', { af: 'En myne het my geleer boer. Vandag het ek met sy ou graaf gegrawe… en toe kry ek sy naam in die klip.', en: 'And mine taught me to farm. I was digging with his old spade today… and there was his name in the stone.' }],
+      ['steffi', { af: 'Dan het ons albei iets van ons oupas in ons hande. O jinne, kyk hoe laat is dit! Dis amper seweuur. Ek dink ons moet nou gaan.', en: "Then we both have something of our oupas in our hands. Oh goodness, look at the time! It's nearly seven. I think we ought to go now." }],
       ['jones', { af: 'Kom ons gaan!', en: "Let's go!" }],
     ]);
     // the glasses back on the table, and she's with him from here

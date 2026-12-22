@@ -236,7 +236,7 @@ function drawWater(scene, g, dry) {
           scene.busy = false;
           const hint = dry ? line('wellDry') : null;
           scene.say(dry
-            ? { af: 'Leeg?! Daar is geen water in hierdie put nie. Iets is fout…', en: "Empty?! There's no water in this well. Something's wrong…" }
+            ? { af: 'Leeg?! Oupa het hierdie put self gegrawe, en hy was nog nooit droog nie. Iets is fout…', en: "Empty?! Oupa dug this well himself, and it's never been dry. Something's wrong…" }
             : fixed
               ? { af: '’n Volle emmer! Wat ’n geluk dat ek daai ou skoen uitgevis het: dit het die pyp toegestop. Nou werk die put weer!', en: "A full bucket! What luck that I fished out that old shoe: it was blocking the pipe. Now the well works again!" }
               : { af: '’n Volle emmer! Hierdie put werk goed. Ek sit dit langs die put neer.', en: "A full bucket! This well works fine. I'll leave it beside the well." },

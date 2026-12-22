@@ -3,10 +3,12 @@ import { roadGrid } from './WalkGrid.js';
 import { hasFlag, setFlag } from './state.js';
 import { asset } from './asset.js';
 import { today, THURSDAY } from './days.js';
-import { WEDNESDAY, choresLeft } from './chores.js';
+import { WEDNESDAY, farmWorkLeft } from './chores.js';
 import { FRIDAY } from './weather.js';
 import { isEvening } from './evening.js';
 import { torch } from './nightLights.js';
+import { placeFence, atFence } from './fence.js';
+import { strangerPasses } from './stranger.js';
 
 // The crossroads past the farm gate (assets/crossroads.jpg), where
 // Boer Johan comes on his way to the beach once Pieter has gone home
@@ -19,7 +21,9 @@ import { torch } from './nightLights.js';
 // and Derik's place, not the town or the river; on Friday, in the rain, not
 // the river either. Till then he turns back at the
 // edge, saying why in his own words. (No name boards: the roads speak for
-// themselves.)
+// themselves.) On Tuesday a red-haired woman passes by here on her way to the
+// river (src/stranger.js); on Thursday Pieter's mending his fence here
+// (src/fence.js).
 
 const HERE = { af: 'Die kruispad', en: 'The crossroads' };
 
@@ -36,7 +40,7 @@ const braaiDay = (af, en) => ({ af: `${af} Vanaand is Derik se braai.`, en: `${e
 // done (src/chores.js); not on Thursday.
 function townClosed() {
   if (today() < WEDNESDAY) return beachDay('Nee wat, die dorp kan wag.', 'Nah, the town can wait.');
-  if (choresLeft()) return { af: 'Eers die werk op die plaas, dan kan ek dorp toe gaan.', en: 'Farm work first, then I can go to town.' };
+  if (farmWorkLeft()) return { af: 'Eers die werk op die plaas, dan kan ek dorp toe gaan.', en: 'Farm work first, then I can go to town.' };
   if (today() === THURSDAY) return braaiDay('Nie vandag nie.', 'Not today.');
   return null;
 }
@@ -80,9 +84,16 @@ export default class RoadScene extends MapScene {
   create({ at, from = 'farm' } = {}) {
     this.place(at, from);
     if (isEvening()) torch(this); // (no street lamps out here: src/nightLights.js)
+    placeFence(this); // Pieter and Wiesie's, with the gap in it (src/fence.js)
+    strangerPasses(this); // Tuesday (src/stranger.js)
     if (at) return;
     if (from === 'farm') setFlag('level2');
     this.game.events.emit('location', { name: HERE });
+  }
+
+  // Tapping Pieter or Wiesie, at their fence on Thursday (src/fence.js).
+  tapThing(x, y) {
+    return atFence(this, x, y);
   }
 
   update(_time, delta) {

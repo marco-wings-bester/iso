@@ -121,14 +121,19 @@ async function chat(scene, steffi) {
   sprite.play('steffi-idle-right');
   await scene.talk(async () => {
     if (hasFlag('dateSteffi')) {
-      await converse(scene, cast, [['steffi', { af: 'Sien jou vanaand, Johan!', en: 'See you tonight, Jones!' }]]);
+      await converse(scene, cast, [['steffi', { af: 'Sien jou vanaand, Johan! Die pienk huis by die strand, onthou?', en: 'See you tonight, Jones! The pink house by the beach, remember?' }]]);
       return;
     }
     hearts(scene, scene.player.sprite);
-    await think(scene, scene.player.sprite, { af: 'Jinne… wie is sý? Sy is pragtig!', en: 'Goodness… who is she? She is beautiful!' });
+    const seen = hasFlag('sawSteffi'); // (on Tuesday, at the crossroads: src/stranger.js)
+    await think(scene, scene.player.sprite, seen
+      ? { af: 'Jinne… dis sý! Die rooikop van die kruispad. Sy is pragtig!', en: "Goodness… it's her! The redhead from the crossroads. She is beautiful!" }
+      : { af: 'Jinne… wie is sý? Sy is pragtig!', en: 'Goodness… who is she? She is beautiful!' });
     await converse(scene, cast, [
       ['jones', { af: 'Ehm… goeiemiddag! Ek is Johan. Ek boer net hier anderkant die kruispad.', en: "Um… good afternoon! I'm Jones. I farm just over past the crossroads." }],
-      ['steffi', { af: 'Hallo, Johan! Ek is Steffi.', en: "Hello, Jones! I'm Steffi." }],
+      ['steffi', seen
+        ? { af: 'Hallo, Johan! Ek het jou al gesien, Dinsdag by die kruispad. Ek is Steffi.', en: "Hello, Jones! I've seen you before, on Tuesday at the crossroads. I'm Steffi." }
+        : { af: 'Hallo, Johan! Ek is Steffi.', en: "Hello, Jones! I'm Steffi." }],
       ['jones', { af: 'Steffi… wat ’n mooi naam. En wat doen jy hier in die rivier?', en: 'Steffi… what a lovely name. And what are you doing here in the river?' }],
       ['steffi', { af: 'Ek pan vir goud! Kyk, daar blink ’n paar korreltjies in die pan.', en: "I'm panning for gold! Look, there are a few little grains shining in the pan." }],
       () => hearts(scene, scene.player.sprite),
@@ -142,7 +147,7 @@ async function chat(scene, steffi) {
         ['steffi', { af: 'Die fontein? Nee, jammer, ek weet nie veel daarvan nie. Ek is meestal hier by die rivier.', en: "The fountain? No, sorry, I don't know much about it. I'm mostly here by the river." }],
         ['jones', { af: 'Ag, toe maar. Steffi… sal jy vanaand saam met my uitgaan?', en: 'Oh, never mind. Steffi… would you go out with me tonight?' }],
       ]),
-      ['steffi', { af: 'Hmm… ja, dit sal lekker wees, Johan!', en: "Hmm… yes, that would be lovely, Jones!" }],
+      ['steffi', { af: 'Hmm… ja, dit sal lekker wees, Johan! Kom haal my by die pienk huis langs die strandpad.', en: "Hmm… yes, that would be lovely, Jones! Come and fetch me at the pink house by the beach road." }],
       () => { setFlag('metSteffi'); setFlag('dateSteffi'); hearts(scene, scene.player.sprite); },
     ]);
     await think(scene, scene.player.sprite, { af: 'Sy het ja gesê!', en: 'She said yes!' });

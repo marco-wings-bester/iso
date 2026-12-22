@@ -293,7 +293,8 @@ export async function night(map, onDawn) {
   await n.close();
 }
 
-// Sunday night: under the stars, the week, and the game, is done; resolves
+// Sunday night: under the stars, the week, and the game, is done, and what
+// came of it; resolves
 // when "Start a new week" is tapped.
 export async function lastNight(map) {
   const n = start(map, { end: 0.42 });
@@ -303,7 +304,11 @@ export async function lastNight(map) {
   const again = Object.assign(document.createElement('button'), { type: 'button', className: 'btn new', textContent: t({ af: 'Begin ’n nuwe week', en: 'Start a new week' }) });
   words.append(
     div('big', t({ af: 'Die week is klaar!', en: 'The week is done!' })),
-    div('note', t({ af: 'Boer Johan het sy hele week op die plaas deurgemaak. Baie geluk!', en: 'Farmer Jones has made it through his whole week on the farm. Well done!' })),
+    div('note', t({
+      af: 'Die putte loop, die fontein loop, en oral in die dorp ken hulle weer Oupa se naam. En môre gaan pan Boer Johan vir goud.',
+      en: "The wells are running, the fountain's running, and all over town they know Oupa's name again. And tomorrow Farmer Jones is off to pan for gold.",
+    })),
+    div('note', t({ af: 'Baie geluk, en dankie dat jy saamgeloop het!', en: 'Well done, and thank you for walking along!' })),
     again,
   );
   document.body.append(words);

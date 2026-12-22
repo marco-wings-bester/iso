@@ -247,7 +247,19 @@ window.makePlayer = async function makePlayer({ pick = [] } = {}) {
     if (l) problems.push(`Day ${l.day} in ${l.place}: ${what}: “${l.text}”`);
   };
 
+  // The day select's story up to each morning (src/state.js), against what a
+  // player's really done by then: `mine`, the flags only that player has.
+  const compare = (n, mine) => {
+    const now = Object.entries(JSON.parse(localStorage.getItem('farm-walk-story-v2')) ?? {}).filter(([, v]) => v === true).map(([k]) => k);
+    const then = state.storyBefore(n);
+    const missing = then.filter(f => !now.includes(f));
+    const extra = now.filter(f => !then.includes(f) && !mine.includes(f));
+    check(!missing.length, `the day select has these done, but they aren't: ${missing.join(', ')}`);
+    check(!extra.length, `these are done, but the day select doesn't have them: ${extra.join(', ')}`);
+  };
+
   return {
+    compare,
     game, state, lines, problems, has, day, place, where, top, until, settle, to, out, enter, tap, door, use, view, away, sleep, look, check, never, frame, attend,
   };
 };

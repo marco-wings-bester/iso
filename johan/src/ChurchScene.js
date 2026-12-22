@@ -3,7 +3,8 @@ import { atGraveTogether } from './sunday.js';
 import { churchGrid } from './WalkGrid.js';
 import { asset } from './asset.js';
 import { park } from './bike.js';
-import { isEvening } from './evening.js';
+import { isEvening, dusk } from './evening.js';
+import { isRaining } from './weather.js';
 import { lampLight } from './nightLights.js';
 import { pigeonFlock } from './townLife.js';
 
@@ -48,9 +49,21 @@ export default class ChurchScene extends MapScene {
   // `at`: where he is (redrawn for a new screen size, or out of the church).
   create({ at } = {}) {
     this.place(at, at ? null : 'town');
-    if (!isEvening()) pigeonFlock(this, PIGEONS, this.map.scale); // (off to roost, in the evening)
-    if (isEvening()) LAMPS.forEach(head => lampLight(this, head, { x: head.x, y: head.y + 116 }, this.map.scale / 1.5));
+    if (!isEvening() && !isRaining()) pigeonFlock(this, PIGEONS, this.map.scale); // (off to roost, in the evening)
+    if (isEvening()) this.lightLamps();
     if (!at) this.game.events.emit('location', { name: HERE });
+  }
+
+  // Sunday evening falls, over `ms`, as he and Steffi stand at the grave
+  // (src/sunday.js), and the lamps on the square come on.
+  nightfall(ms) {
+    const dark = dusk(this, this.map.w, this.map.h).setAlpha(0);
+    this.tweens.add({ targets: dark, alpha: 1, duration: ms, ease: 'Sine.easeInOut' });
+    this.time.delayedCall(ms * 0.7, () => this.lightLamps());
+  }
+
+  lightLamps() {
+    LAMPS.forEach(head => lampLight(this, head, { x: head.x, y: head.y + 116 }, this.map.scale / 1.5));
   }
 
   // Tapping the church: to the foot of its steps, and in.

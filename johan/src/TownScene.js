@@ -11,6 +11,7 @@ import { townHouseAt } from './townDoors.js';
 import { visit } from './doors.js';
 import { isEvening } from './evening.js';
 import { eveningTown, atGuitarist } from './townEvening.js';
+import { setUpParty, atParty } from './party.js';
 
 // The town (assets/town.jpg), down the road from the crossroads: houses
 // round a square with a fountain, a cafe and a restaurant, the paths
@@ -22,14 +23,15 @@ import { eveningTown, atGuitarist } from './townEvening.js';
 // liven it up (src/townLife.js). Tapping the fountain (dry: it's stopped
 // working), he walks up to it, looks it over and wonders where its water
 // comes from ('fountainLooked'); with the willow stick, he follows the water
-// up to where it's leaking away (src/dowsing.js). Two of its buildings he
+// up to where it's seeping away (src/dowsing.js). Two of its buildings he
 // can go into: Faan's tailor shop, the house down to the right of the
 // fountain (ROOMS.tailor, src/tailor.js), and the restaurant up from it
 // (ROOMS.restaurant, src/restaurant.js): tapping one walks him to its door
 // and in (his bike left outside). At the other houses he can knock
 // (src/townDoors.js): Tokkie, at the house furthest left, opens up. In the
 // evening its street lamps are lit, and a man plays his guitar outside the
-// restaurant (src/townEvening.js).
+// restaurant (src/townEvening.js). And on Sunday evening everyone's at the
+// fountain, for Johan (src/party.js).
 
 const HERE = { af: 'Die dorp', en: 'The town' };
 // The fountain on the square, and where he stands in front of it.
@@ -70,11 +72,14 @@ export default class TownScene extends MapScene {
     if (isEvening()) eveningTown(this); // its lamps lit, and a guitarist (src/townEvening.js)
     if (hasFlag('fountainFixed')) fountainRuns(this); // (fixed: src/fountainFix.js)
     else if (hasLeak()) leak(this); // (the soggy patch where the fountain's water goes: src/dowsing.js)
+    this.guests = null;
+    setUpParty(this); // Sunday evening, at the fountain (src/party.js)
     if (!at) this.game.events.emit('location', { name: HERE });
   }
 
   // Tapping the fountain: over to it, a look round it, and his thoughts.
   tapThing(x, y) {
+    if (atParty(this, x, y)) return true; // (src/party.js)
     if (onPatch(x, y) && atPatch(this)) return true; // the wet patch (src/fountainFix.js)
     if (this.guitarist?.contains(x, y)) {
       atGuitarist(this);

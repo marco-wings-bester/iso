@@ -49,6 +49,8 @@ for (const run of RUNS) {
     localStorage.setItem('farm-walk-settings', ${JSON.stringify(JSON.stringify({ v: 3, lang: run.lang, hints: run.hints }))});`);
   await page.addInitScript(here('./clock.js'));
   await page.exposeFunction('progress', text => console.log(`  ${text}`));
+  // (the welcome card, which the player would close first)
+  await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: '#welcome { display: none !important }' }))));
   await page.exposeFunction('takePicture', name => page.screenshot({ path: `${pictures}/${run.lang}-${name}.png` }));
   const began = Date.now();
   try {

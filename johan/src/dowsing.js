@@ -6,9 +6,9 @@ import { line } from './hints.js';
 // (src/willow.js): at the dry fountain Johan holds it out in front of him and
 // its tip dips: the water comes from up the hill. He follows it up the path,
 // the tip dipping now and then, and out across the grass at the top of the
-// town, till it pulls hard down: there, under the grass, the water's leaking
-// away instead of running down to the fountain ('foundLeak'): a soggy patch,
-// water seeping up through it.
+// town, till it pulls hard down: there, under the grass, the fountain's water
+// is seeping away instead of running down to it ('foundLeak'): a soggy patch,
+// water coming up through it.
 
 const ROUTE = [{ x: 950, y: 1060 }, { x: 940, y: 800 }, { x: 880, y: 600 }, { x: 960, y: 430 }]; // up the path
 const PATCH = { x: 730, y: 300 }; // the soggy patch on the grass

@@ -9,6 +9,7 @@ window.playWeek = async function playWeek(opts) {
     pick: opts.told ? ['kan nie vir jou jok', "can't lie to you"] : [],
   });
   const { has, use, view, enter, tap, door, to, sleep, until, settle, check, never, top, state, game } = p;
+  const linger = async (frames) => { for (let i = 0; i < frames; i++) await p.frame(); }; // (without tapping)
   const pic = async (name) => { if (opts.pictures) { await p.look(); await window.takePicture(name); } };
 
   // places on the maps
@@ -18,11 +19,17 @@ window.playWeek = async function playWeek(opts) {
   const DERIK_FIRE = [1116, 1300];
   const DERIK_HOUSE = [900, 560];
   const FOUNTAIN = [770, 1360];
+  const NEIGHBOUR = [690, 900];
+  const FENCE = [246, 770];
   const PATCH = [730, 300];
   const TAILOR = [1100, 1600];
   const RESTAURANT = [1130, 1060];
   const OUPA = [1011, 1790];
   const cafe = async () => { await to('Beach'); await door('cafe', ...CAFE); };
+  // a flag or two depends on what this player did
+  const MINE = ['toldSarah', 'fenceCalled', 'fenceAsked', 'hammer', 'fenceFixed', 'coffeeDone', 'awake', 'metTokkie'];
+  // everyone at the beach (Friday: nobody, in the rain)
+  const atBeach = () => top().villagers.map(v => v.id);
   const catchHens = (done, n = 2) => async (v) => {
     for (let i = 0; i < n; i++) {
       await settle(300);
@@ -71,6 +78,12 @@ window.playWeek = async function playWeek(opts) {
       await enter('house');
       await use('hide', 'bobHome');
       await settle();
+      await to('Road');
+      top().player.walkTo(350, 700);
+      await until('the red-haired woman comes past', () => has('sawSteffi'));
+      await linger(200);
+      check(top().stranger?.active && top().stranger.x > 250, 'she never came down the road');
+      await pic('tuesday-stranger');
       await cafe();
       await use('counter', 'noCash');
       await to('Beach');
@@ -95,9 +108,45 @@ window.playWeek = async function playWeek(opts) {
       await view(s => s.view === 'pond', () => until('the shoe', () => has('shoe')));
       await view(s => s.id === 'wellBottom', () => until('the well works', () => has('wellFixed')));
       await settle();
+      check(!has('tired'), 'he is tired before the eggs are sold');
+      await enter('house');
+      await use('sleep');
+      check(p.day() === 2, 'he slept without Derik’s R15');
+      await to('Town');
+      await tap(...NEIGHBOUR);
+      check(!has('eggsSold'), 'she bought eggs he does not have');
+      await view(s => s.view === 'coop', async (v) => {
+        await pic('wednesday-eggs');
+        for (let i = 0; i < 3; i++) {
+          await settle(300);
+          const hen = v.hens.find(h => h.eggs);
+          v.input.emit('pointerdown', { worldX: hen.img.x, worldY: hen.img.y - 6, x: 0, y: 0 });
+          await settle(700);
+        }
+        await until('a dozen eggs', () => has('eggs'));
+      });
+      await to('Town');
+      await tap(...NEIGHBOUR, () => /gestuur|godsend/.test(top().thought?.text ?? ''), 'the neighbour wants his eggs');
+      await linger(20);
+      await pic('wednesday-neighbour');
+      await until('the neighbour buys his eggs', () => has('eggsSold'));
+      await settle();
+      check(has('tired') && has('choresDone'), 'the day’s work is not done with the eggs sold');
       await sleep();
     },
     async function thursday() {
+      if (opts.told) {
+        await to('Road');
+        await tap(...FENCE, () => has('fenceAsked'), 'Pieter at his fence');
+        await settle();
+        await pic('thursday-fence');
+        await enter('shed');
+        await use('hammer', 'hammer');
+        await to('Road');
+        await tap(...FENCE, () => has('fenceFixed'), 'the fence mended');
+        await settle();
+        await pic('thursday-fence-mended');
+      }
       await to('Derik');
       await tap(...DERIK_FIRE, () => has('needMeat'), 'Derik by his fire');
       await enter('shed');
@@ -120,6 +169,8 @@ window.playWeek = async function playWeek(opts) {
     async function friday() {
       await enter('house');
       await use('hide', 'umbrella');
+      await to('Beach');
+      check(!atBeach().length, `out at the beach in the rain: ${atBeach()}`);
       await to('Derik');
       await door('derik', ...DERIK_HOUSE);
       await until('coffee with Derik and Abraham', () => has('metAbraham'));
@@ -129,20 +180,37 @@ window.playWeek = async function playWeek(opts) {
       await door('derik', ...DERIK_HOUSE);
       await use('derikBooks', 'dowsePlan');
       await settle();
+      await enter('house');
+      await use('sleep');
+      check(p.day() === 4, 'he slept before his tools were ready');
+      await enter('shed');
+      await use('saw', 'saw');
+      await use('shovel', 'shovel');
+      await settle();
       await sleep();
     },
     async function saturday() {
-      await enter('shed');
-      await use('saw', 'saw');
+      const heard = p.lines.length;
       await to('River');
       await tap(586, 1450, () => has('dateSteffi'), 'Steffi at the river');
+      check(p.lines.slice(heard).some(l => /pienk huis|pink house/.test(l.text)), 'Steffi never says where she lives');
       await tap(1110, 1480, () => has('willowStick'), 'the willow');
       await to('Town');
       await tap(...FOUNTAIN, () => has('foundLeak'), 'dowsing');
-      await enter('shed');
-      await use('shovel', 'shovel');
-      await to('Town');
-      await tap(...PATCH, () => has('fountainFixed'), 'the fountain runs');
+      await settle();
+      await tap(...PATCH, () => p.place() === 'View', 'digging down to the spring');
+      await settle();
+      await pic('saturday-spring');
+      for (let i = 0; i < 3; i++) {
+        const { pts } = top().roots[0];
+        top().input.emit('pointerdown', { worldX: pts[6].x, worldY: pts[6].y, x: 0, y: 0 });
+        if (i < 2) await settle(700);
+      }
+      await until('the water wells up', () => has('springClear'));
+      await until('the letters in the stone', () => !!top().caption);
+      await linger(20);
+      await pic('saturday-letters');
+      await until('the fountain runs', () => has('fountainFixed'));
       await settle();
       await door('restaurant', ...RESTAURANT);
       await use('lize', 'tableBooked');
@@ -191,7 +259,45 @@ window.playWeek = async function playWeek(opts) {
       await tap(...OUPA, () => p.place() === 'View', 'at his oupa’s grave');
       await settle();
       await p.away();
-      await until('a word at the grave', () => has('sundayDone'));
+      await until('a word at the grave', () => has('graveDone'));
+      await settle(300);
+      await pic('sunday-dusk');
+      if (!opts.told) {
+        // the game closed and opened again before the party: he's back on the
+        // farm, can't sleep for the music, and comes to it by the other road,
+        // on his bicycle, Steffi with him still
+        top().scene.start('Game', { fresh: true });
+        await until('back on the farm', () => p.place() === 'Game');
+        await settle();
+        await enter('house');
+        const before = p.lines.length;
+        await use('sleep');
+        check(p.day() === 6 && p.lines.slice(before).some(l => /music|musiek/.test(l.text)), 'he can go to bed without the party');
+        await to('Game');
+        const left = top().parkedBike; // (outside the house, since Tuesday; or else in the barn)
+        if (left) await tap(left.x, left.y, () => !top().parkedBike, 'on his bicycle');
+        else {
+          await enter('barn');
+          await use('bike', () => p.place() === 'Game');
+        }
+        await to('Road');
+        check(top().player.texture === 'player-bike', 'he is not on his bicycle');
+      }
+      await until('the party at the fountain', () => p.place() === 'Town' && top().guests && top().busy, { again: () => { const s = top(); if (s.ends?.town) s.input.emit('pointerdown', { worldX: s.ends.town.x, worldY: s.ends.town.y, x: 0, y: 0 }); }, quiet: 200 });
+      await until('everyone at the fountain', () => /Hiep|Hip/.test(top().thought?.text ?? ''));
+      await linger(40);
+      await pic('sunday-party');
+      await until('the dance', () => /ysbaan|ice rink/.test(top().thought?.text ?? ''));
+      await until('the dance', () => !top().thought);
+      await linger(150);
+      await pic('sunday-dance');
+      await until('the end of the party', () => has('sundayDone'));
+      await settle();
+      const { x, y } = top().guests.marinel.sprite;
+      const said = p.lines.length;
+      await tap(x, y - 30);
+      check(p.lines.slice(said).some(l => /venster|window/.test(l.text)), 'Marinel has nothing to say after the party');
+      check(!/Totsiens|Bye/.test(p.lines.at(-2)?.text), 'Steffi just says goodbye');
       await settle();
       await to('Town');
       await door('tailor', ...TAILOR);
@@ -225,6 +331,7 @@ window.playWeek = async function playWeek(opts) {
       await until(`day ${n} from the day select`, () => p.day() === n && p.place() === 'Game');
       await settle();
     }
+    if (n > 0 && !opts.select && !opts.only) p.compare(n, MINE);
     const t = window.clock.now;
     await days[n]();
     window.progress?.(`day ${n} done: ${Math.round((window.clock.now - t) / 1000)} s of play`);

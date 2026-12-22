@@ -1,5 +1,5 @@
 import { hasFlag, setFlag, setValue } from './state.js';
-import { today, daysToBraai, inTuxedo } from './days.js';
+import { today, daysToBraai, inTuxedo, SUNDAY } from './days.js';
 import { converse } from './dialog.js';
 import { think } from './bubble.js';
 import { line } from './hints.js';
@@ -18,12 +18,12 @@ import { bike, park, showParked } from './bike.js';
 export const BY_DERIK = { x: 346, y: 2466 };
 
 // At his place on the evening of the braai (Thursday: src/DerikScene.js),
-// by the fire in his boma. Johan pays him back the R15 ('repaid'); Derik's
-// lit the fire, but he hasn't got any meat: would Johan bring some
-// ('needMeat')? Two chickens from Johan's hen house, with the knife from his
+// by the fire in his boma. Johan pays him back the R15 ('repaid': his eggs'
+// money, src/chores.js); Derik's lit the fire, but a jackal has stolen the
+// meat off his stoep: would Johan bring some ('needMeat')? Two chickens from Johan's hen house, with the knife from his
 // tool shed (src/views/coop.js: 'chickens'), and they're on the grill
-// ('meatBrought', src/derikLife.js). But he hasn't any salt either
-// ('needSalt'): there's none in Johan's kitchen, but Marinel at the cafe lends
+// ('meatBrought', src/derikLife.js). But his salt's finished, the last of it
+// on the fish he dries ('needSalt'): there's none in Johan's kitchen, but Marinel at the cafe lends
 // him hers (src/cafe.js: 'salt'), and the chicken's salted ('salted'). A
 // little later it's done, and they eat (`eatWithDerik`).
 export async function braaiWithDerik(scene, derik) {
@@ -71,7 +71,7 @@ export async function braaiWithDerik(scene, derik) {
           setFlag('meatBrought');
           scene.grill?.();
         },
-        ['derik', { af: 'Ag nee… ek het ook nie sout nie! Het jy dalk sout by die huis?', en: "Oh no… I haven't got any salt either! Have you got some at home?" }],
+        ['derik', { af: 'Ag nee, my sout! Ek het gister die laaste vir my bokkoms gebruik. Het jy dalk sout by die huis?', en: "Oh no, my salt! I used the last of it yesterday, drying my fish. Have you got some at home?" }],
         ['jones', { af: 'Seker! Ek gaan kyk gou.', en: "Surely! I'll go and look." }],
         () => setFlag('needSalt'),
       ]);
@@ -84,14 +84,18 @@ export async function braaiWithDerik(scene, derik) {
     const steps = [['derik', { af: 'Johan! Welkom, welkom! Die vuur brand lekker.', en: 'Jones! Welcome, welcome! The fire is going nicely.' }]];
     if (hasFlag('loan') && !hasFlag('repaid')) {
       steps.push(
-        ['jones', { af: 'Hier is jou R15. Baie dankie, Derik!', en: "Here's your R15. Thanks so much, Derek!" }],
+        ['jones', hasFlag('eggsSold')
+          ? { af: 'Hier is jou R15, Derik. My henne het dit self verdien. Baie dankie!', en: "Here's your R15, Derek. My hens earned it themselves. Thanks so much!" }
+          : { af: 'Hier is jou R15. Baie dankie, Derik!', en: "Here's your R15. Thanks so much, Derek!" }],
         () => coins(scene, scene.player.sprite, derik.sprite),
         () => setFlag('repaid'),
         ['derik', { af: 'Dankie, ou maat!', en: 'Thanks, old friend!' }],
       );
     }
     steps.push(
-      ['derik', { af: 'Ek het die vuur al aangesteek… maar ek het glad nie vleis nie! Sal jy omgee om vir ons vleis te bring?', en: "I've already got the fire going… but I haven't got any meat at all! Would you mind bringing us some?" }],
+      ['derik', { af: 'Maar raai wat? ’n Jakkals het ons vleis gesteel! Reg van die stoep af, terwyl ek hout kap.', en: "But guess what? A fox stole our meat! Right off the stoep, while I was chopping wood." }],
+      ['jones', { af: 'Seker dieselfde een wat Pieter Dinsdag by my henne weggejaag het!', en: 'It must be the same one Bob chased off my hens on Tuesday!' }],
+      ['derik', { af: 'Nou sit ons met ’n vuur en niks om te braai nie. Sal jy omgee om vir ons vleis te bring?', en: 'So here we are with a fire and nothing to braai. Would you mind bringing us some meat?' }],
       ['jones', { af: 'Glad nie! Ek kry gou vir ons iets.', en: "Not at all! I'll fetch us something." }],
       () => setFlag('needMeat'),
       ['derik', { af: 'Lekker! Die vuur sal wag.', en: 'Great! The fire will wait.' }],
@@ -159,6 +163,14 @@ export async function talkToDerik(scene, derik) {
   scene.player.face('left');
   await scene.talk(async () => {
     // after his braai (Saturday): how's the fishing? (and Johan in his tuxedo, src/tailor.js)
+    if (today() === SUNDAY && hasFlag('fountainFixed')) {
+      // (Sunday: something's brewing for this evening, src/party.js)
+      await converse(scene, cast, [
+        ['jones', { af: 'Middag, Derik! Al iets gevang?', en: 'Afternoon, Derek! Caught anything yet?' }],
+        ['derik', { af: 'Nog niks! Maar ek hoor die fontein loop weer. Abraham is so opgewonde, hy broei iets uit vir vanaand…', en: "Nothing yet! But I hear the fountain's running again. Abraham's so excited, he's cooking something up for tonight…" }],
+      ]);
+      return;
+    }
     if (hasFlag('braaiDone') || (hasFlag('loan') && daysToBraai() < 0)) {
       await converse(scene, cast, [
         ['jones', { af: 'Middag, Derik! Al iets gevang?', en: 'Afternoon, Derek! Caught anything yet?' }],
@@ -196,7 +208,8 @@ export async function talkToDerik(scene, derik) {
 }
 
 // Three coins, one after the other, from one's hand to the other's, in an arc.
-function coins(scene, from, to) {
+// (The neighbour in town pays for his eggs so too: src/townDoors.js.)
+export function coins(scene, from, to) {
   const a = { x: from.x - 4, y: from.y - 34 };
   const b = { x: to.x, y: to.y - 34 };
   return new Promise((done) => {

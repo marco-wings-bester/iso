@@ -21,12 +21,13 @@ import { park } from './bike.js';
 // milk tart (ROOMS.marinel), and over it Johan says he'd like to visit his
 // oupa's grave; Steffi will come too ('teaDone'). At the grave in the
 // churchyard (src/ChurchScene.js, after the look at the headstone) they
-// have a quiet word, then she walks home ('sundayDone') and Johan, at last,
-// is tired: home to bed, and the week is done.
+// have a quiet word as the evening falls ('graveDone'), and hear music from
+// the town: a party for him at the fountain (src/party.js: 'sundayDone').
+// After it Johan, at last, is tired: home to bed, and the week is done.
 
-const SANNIE = { name: { af: 'Marinel', en: 'Marinel' }, color: '#2a7ab0' };
-const STEFFI = { name: { af: 'Steffi', en: 'Steffi' }, color: '#c04a7a' };
-const SANNIE_LOOK = {
+export const SANNIE = { name: { af: 'Marinel', en: 'Marinel' }, color: '#2a7ab0' };
+export const STEFFI = { name: { af: 'Steffi', en: 'Steffi' }, color: '#c04a7a' };
+export const SANNIE_LOOK = {
   hair: 'bob', skirt: true,
   palette: {
     S: '#f8c8a0', s: '#d89870', B: '#7a4a2a', d: '#4a2a14',
@@ -86,10 +87,7 @@ export async function steffiOnSunday(scene, house) {
   const { door, rect } = house;
   const who = scene.player.sprite;
   if (hasFlag('sundayDone')) {
-    await converse(scene, { steffi: voice(door, STEFFI.name, STEFFI.color) }, [
-      ['steffi', { af: 'Totsiens, Johan! Dankie vir ’n lekker middag!', en: 'Bye, Jones! Thanks for a lovely afternoon!' }],
-    ]);
-    hearts(scene, who);
+    await think(scene, who, { af: 'Steffi is nog by die fontein, aan die dans. Môre sien ek haar weer.', en: "Steffi's still at the fountain, dancing. I'll see her again tomorrow." });
     return null;
   }
   if (hasFlag('teaSteffi')) {
@@ -128,7 +126,7 @@ export async function steffiOnSunday(scene, house) {
 export async function atMarinels(scene, house) {
   const { door } = house;
   const at = { sannie: voice(door, SANNIE.name, SANNIE.color) };
-  if (!isSunday() || !hasFlag('saltBack')) return nobody(scene);
+  if (!isSunday() || !hasFlag('saltBack') || hasFlag('graveDone')) return nobody(scene);
   if (hasFlag('teaDone')) {
     await converse(scene, at, [['sannie', { af: 'Dankie vir die kuier, Johan! Kom gerus weer.', en: 'Thanks for coming, Jones! Do come again.' }]]);
     return null;
@@ -212,8 +210,8 @@ async function tea(scene) {
     ['sannie', { af: 'Hier’s tee, en vars melktert.', en: "Here's tea, and fresh milk tart." }],
     ['steffi', { af: 'Mmm, Marinel, jou melktert is die beste in die hele dorpie!', en: 'Mmm, Marinel, your milk tart is the best in the whole village!' }],
     ['sannie', { af: 'Ag, dankie! En Johan, ek hoor jy het die dorp se fontein reggemaak?', en: "Oh, thank you! And Jones, I hear you fixed the town's fountain?" }],
-    ['jones', { af: 'Ja, ’n boomwortel het die pyp uit sy las gedruk.', en: 'Yes, a tree root had pushed the pipe out of its joint.' }],
-    ['sannie', { af: 'Jou oupa sou trots gewees het. Hy was ook altyd so handig.', en: 'Your oupa would have been proud. He was always so handy too.' }],
+    ['jones', { af: 'Ek het dit maar net weer oopgemaak, Marinel. Dit was my oupa wat dit gebou het.', en: 'I only opened it up again, Marinel. It was my oupa who built it.' }],
+    ['sannie', { af: 'Oom Johannes! En hy sit jare lank by my venster en sê nie ’n woord nie. Hy sou so trots gewees het op jou.', en: "Old Johannes! And he sat at my window for years and never said a word. He'd have been so proud of you." }],
     ['jones', { af: 'Hy het my alles van die plaas geleer. Ek het hom lanklaas by die kerkhof gaan groet…', en: "He taught me everything about the farm. It's been a while since I visited him at the churchyard…" }],
     ['steffi', { af: 'My oupa het my leer goud pan. Kan ek saam met jou gaan, Johan?', en: 'My oupa taught me to pan for gold. May I come with you, Jones?' }],
     ['jones', { af: 'Ek sal dit baie graag wil hê, Steffi.', en: "I'd like that very much, Steffi." }],
@@ -253,9 +251,9 @@ export function lookAtMarinels(scene, what) {
 // ── At his oupa's grave ───────────────────────────────────────────────────
 
 // (src/ChurchScene.js, back from the look at the headstone) Steffi beside
-// him: a quiet word, then she walks home, and he's tired.
+// him: a quiet word, the evening falling round them; then music, from the town.
 export async function atGraveTogether(scene) {
-  if (!isSunday() || !hasFlag('teaDone') || hasFlag('sundayDone') || !scene.follower) return;
+  if (!isSunday() || !hasFlag('teaDone') || hasFlag('graveDone') || hasFlag('sundayDone') || !scene.follower) return;
   const { player, follower } = scene;
   const steffi = follower.sprite;
   await scene.talk(async () => {
@@ -264,21 +262,37 @@ export async function atGraveTogether(scene) {
     await new Promise(r => scene.tweens.add({ targets: steffi, x: player.x + 26 * k, y: player.y, duration: 500, onComplete: r }));
     steffi.setDepth(steffi.y);
     follower.face('up');
-    await converse(scene, { jones: jones(scene), steffi: { sprite: steffi, ...STEFFI } }, [
+    const cast = { jones: jones(scene), steffi: { sprite: steffi, ...STEFFI } };
+    await converse(scene, cast, [
       ['steffi', { af: 'Hy klink na ’n wonderlike mens, jou oupa.', en: 'He sounds like a wonderful man, your oupa.' }],
-      ['jones', { af: 'Hy was. Dankie dat jy saamgekom het, Steffi.', en: 'He was. Thank you for coming with me, Steffi.' }],
+      ['jones', { af: 'Hy was. En ek leer hom nou nog ken… Wie sou nou kon raai van daai fontein?', en: 'He was. And I am still getting to know him… Who could have guessed about that spring?' }],
+      () => scene.nightfall(4500),
+      ['steffi', { af: 'Miskien is dit hoe mense by ons bly. In die goed wat aanhou loop.', en: 'Maybe that is how people stay with us. In the things that keep on running.' }],
       () => { follower.face('left'); player.face('right'); },
-      ['steffi', { af: 'Dankie dat ek kon. Dit was ’n mooi dag. Ek stap nou huis toe, hoor?', en: "Thank you for letting me. It's been a lovely day. I'll walk home now, all right?" }],
-      ['jones', { af: 'Totsiens, Steffi. Mooi loop!', en: 'Bye, Steffi. Go well!' }],
+      ['jones', { af: 'Dankie dat jy saamgekom het, Steffi.', en: 'Thank you for coming with me, Steffi.' }],
       () => { hearts(scene, steffi); hearts(scene, player.sprite); },
+      () => musicFrom(scene),
+      () => { follower.face('up'); player.face('up'); },
+      ['steffi', { af: 'Wag… hoor jy dit? Musiek! Dit kom van die dorp af.', en: "Wait… do you hear that? Music! It's coming from the town." }],
+      ['jones', { af: 'Op ’n Sondagaand? Kom ons gaan kyk.', en: "On a Sunday evening? Let's go and see." }],
     ]);
-    setFlag('sundayDone');
-    setFlag('tired');
-    // off she goes
-    steffi.play(`${follower.key}-walk-down`);
-    await new Promise(r => scene.tweens.add({ targets: steffi, y: steffi.y + 120 * k, alpha: 0, duration: 1600, onComplete: r }));
-    steffi.destroy();
-    scene.follower = null;
-    await think(scene, player.sprite, { af: 'Ek raak nou nogals moeg. Tyd om huis toe te gaan en te gaan slaap.', en: "I'm getting rather tired now. Time to go home to bed." });
+    setFlag('graveDone');
+    follower.resume();
   });
+}
+
+// Notes drifting over from the town, up beyond the church.
+function musicFrom(scene) {
+  const { x, y } = scene.player.sprite;
+  const k = scene.map.scale;
+  for (let i = 0; i < 7; i++) {
+    scene.time.delayedCall(i * 260, () => {
+      const n = scene.add.text(x - 190 * k + i * 26 * k, y - (150 + (i % 3) * 22) * k, i % 2 ? '♪' : '♫', {
+        fontFamily: 'serif', fontSize: `${Math.round(15 * k)}px`, color: '#fff0c0', stroke: '#2e1d0c', strokeThickness: Math.round(2 * k),
+      }).setOrigin(0.5).setDepth(5e4 + 2).setAlpha(0);
+      scene.tweens.add({ targets: n, alpha: { from: 0, to: 1 }, duration: 500, yoyo: true, hold: 700 });
+      scene.tweens.add({ targets: n, y: n.y - 34 * k, x: n.x + 14 * k, duration: 1700, onComplete: () => n.destroy() });
+    });
+  }
+  return wait(scene, 1500);
 }

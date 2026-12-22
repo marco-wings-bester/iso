@@ -5,11 +5,12 @@ import { asset } from './asset.js';
 import { planDate } from './datePlan.js';
 
 // Fixing the town's fountain (TownScene). Once Johan has found where its
-// water leaks away under the grass at the top of the town (src/dowsing.js:
-// 'foundLeak'), and has the spade from his tool shed ('shovel'), tapping the
-// wet patch he digs down to the pipe: a tree root has pushed it out of its
-// joint. He fits it back together, packs the earth round it and fills the
-// hole; the puddle's gone, and the fountain runs again ('fountainFixed'): its
+// water seeps away under the grass at the top of the town (src/dowsing.js:
+// 'foundLeak'), and has his oupa's spade from his tool shed ('shovel'),
+// tapping the wet patch he digs down to the spring that feeds it, an old eye
+// built of stone, choked with roots. He clears them ('springClear'), and
+// finds his oupa's letters in the stone (src/views/spring.js); he fills the
+// hole, the puddle's gone, and the fountain runs again ('fountainFixed'): its
 // water back in the basin (public/assets/fountain-water.png, cut from the
 // picture before it dried) and jets splashing. Then, if Steffi's said yes,
 // his thoughts turn to tonight (src/datePlan.js).
@@ -66,6 +67,23 @@ export function atPatch(scene) {
   return true;
 }
 
+// His view down into the hole, and back.
+function lookInto(scene) {
+  return new Promise((resolve) => {
+    const cam = scene.cameras.main;
+    cam.fadeOut(300);
+    cam.once('camerafadeoutcomplete', () => {
+      scene.events.once('resume', () => {
+        cam.fadeIn(300);
+        resolve();
+      });
+      scene.scene.launch('View', { view: 'spring', from: 'Town' });
+      scene.scene.bringToTop('View');
+      scene.scene.pause();
+    });
+  });
+}
+
 async function dig(scene) {
   const { player } = scene;
   const { x, y } = PATCH;
@@ -90,35 +108,22 @@ async function dig(scene) {
     await wait(scene, 220);
   }
   spade.destroy();
-  // the pipe in the hole, out of its joint, water spurting from the gap
-  const pipe = scene.add.graphics().setDepth(y - 26);
-  pipe.fillStyle(0x2e1d0c).fillRect(x - 22, y - 2, 30, 14).fillRect(x + 22, y + 2, 30, 14);
-  pipe.fillStyle(0x8a8a90).fillRect(x - 20, y, 26, 10).fillRect(x + 24, y + 4, 26, 10);
-  const root = scene.add.graphics().setDepth(y - 25);
-  root.lineStyle(5, 0x5a3a20).lineBetween(x - 4, y - 10, x + 14, y + 16).lineBetween(x + 14, y + 16, x + 30, y + 20);
-  const spurt = scene.time.addEvent({
-    delay: 70, loop: true,
-    callback: () => {
-      const d = scene.add.circle(x + 14, y + 6, 3, 0xbfe4f8, 0.9).setDepth(y - 24);
-      scene.tweens.add({ targets: d, y: d.y - 20 - Math.random() * 10, x: d.x + (Math.random() - 0.5) * 16, alpha: 0, duration: 400, onComplete: () => d.destroy() });
-    },
-  });
-  await think(scene, player.sprite, { af: 'Daar is die pyp! ’n Boomwortel het dit uit sy las uitgedruk. Die water spuit hier uit.', en: "There's the pipe! A tree root has pushed it out of its joint. The water's spurting out here." });
-  await think(scene, player.sprite, { af: 'Kom ek kap die wortel weg en druk die pyp terug in sy las…', en: "Let me chop the root away and push the pipe back into its joint…" });
-  root.destroy();
-  await wait(scene, 300);
-  spurt.remove();
-  pipe.clear().fillStyle(0x2e1d0c).fillRect(x - 22, y + 1, 76, 14).fillStyle(0x8a8a90).fillRect(x - 20, y + 3, 72, 10);
-  await wait(scene, 600);
+  // down in the hole: the old spring, choked with roots (src/views/spring.js)
+  await lookInto(scene);
+  if (!hasFlag('springClear')) {
+    hole.destroy();
+    return;
+  }
+  await wait(scene, 400);
+  await think(scene, player.sprite, { af: 'Van hier af loop daar ’n klipvoor ondergronds, reguit plein toe. Kom ek maak die gat weer netjies toe.', en: "From here a stone channel runs underground, straight to the square. Let me fill the hole in neatly again." });
   // filled in again, and dry
-  scene.tweens.add({ targets: [pipe, hole], alpha: 0, duration: 800 });
+  scene.tweens.add({ targets: hole, alpha: 0, duration: 800 });
   scene.leakPatch?.forEach(o => scene.tweens.add({ targets: o, alpha: 0, duration: 1200, onComplete: () => o.destroy() }));
   scene.leakBubbles?.remove();
   await wait(scene, 1000);
-  pipe.destroy();
   hole.destroy();
   setFlag('fountainFixed');
   fountainRuns(scene);
-  await think(scene, player.sprite, { af: 'So! Die pyp sit weer reg. Hoor net… die fontein loop weer!', en: "There! The pipe's back in place. Just listen… the fountain's running again!" });
+  await think(scene, player.sprite, { af: 'So! Hoor net… die fontein loop weer. Dankie, Oupa.', en: "There! Just listen… the fountain's running again. Thank you, Oupa." });
   await planDate(scene); // (and now for tonight, with Steffi: src/datePlan.js)
 }

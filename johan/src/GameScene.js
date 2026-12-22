@@ -12,7 +12,7 @@ import { BUILDINGS, ROAD, SPOTS, inRect, rectCenter } from './buildings.js';
 import { IMG_W, IMG_H, PLAYER_SPEED, DEBUG_PATH } from './constants.js';
 import { bike, pedal, park, showParked, tapParked, SPEED as BIKE_SPEED } from './bike.js';
 import { today } from './days.js';
-import { WEDNESDAY, choresLeft } from './chores.js';
+import { WEDNESDAY, farmWorkLeft } from './chores.js';
 import { asset } from './asset.js';
 import { UI } from './screen.js';
 import { isEvening, dusk } from './evening.js';
@@ -220,15 +220,18 @@ export default class GameScene extends Phaser.Scene {
     this.pail.fillStyle(0xa8dcf8).fillEllipse(x - 3, y - 1, 5, 1.5);
   }
 
-  // Wednesday's work all done (src/chores.js): tired out, ready for bed.
+  // Wednesday's farm work all done (src/chores.js): now just Derik's R15,
+  // and the road to town is open to him.
   workDone() {
-    if (today() !== WEDNESDAY || choresLeft() || hasFlag('choresDone')) return;
-    setFlag('choresDone');
-    setFlag('tired');
-    this.time.delayedCall(400, () => think(this, this.player.sprite, {
-      af: 'So, dis klaar vir vandag. Albei putte werk. Nou is ek moeg!',
-      en: "There, that's today's work done. Both wells work. Now I'm tired!",
-    }));
+    if (today() !== WEDNESDAY || farmWorkLeft() || hasFlag('farmDone') || hasFlag('choresDone')) return;
+    setFlag('farmDone');
+    this.time.delayedCall(400, async () => {
+      await think(this, this.player.sprite, hasFlag('eggs')
+        ? { af: 'So, die plaaswerk is klaar en albei putte werk. Nou kan ek my eiers op die dorp gaan verkoop.', en: 'There, the farm work is done and both wells work. Now I can go and sell my eggs in town.' }
+        : { af: 'So, die plaaswerk is klaar en albei putte werk. Nou net nog Derik se R15… Iets van die plaas sal seker op die dorp verkoop.', en: "There, the farm work is done and both wells work. Now there's just Derek's R15… Something from the farm would surely sell in town." });
+      const hint = !hasFlag('eggs') && line('eggMoney');
+      if (hint && this.sys.isActive()) think(this, this.player.sprite, hint);
+    });
   }
 
   // Close-up of the two of them talking (TalkScene), then back to the farm.

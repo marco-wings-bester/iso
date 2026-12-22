@@ -541,15 +541,17 @@ function seatRows(scene, key, tex, ctx, row, fw, fh, p, cols) {
 
 // Sarah, Bob's wife: 'sarah-px' (crisp, for the farmhouse), with the
 // direction animations `sarah-px-walk-${dir}` and `sarah-px-idle-${dir}`.
-export function createSarah(scene) {
-  const key = 'sarah-px';
+// (at room resolution, or, `out` of doors, at the maps': src/fence.js)
+export function createSarah(scene, out = false) {
+  const key = out ? 'sarah' : 'sarah-px';
+  const p = out ? ART_PX : 1;
   if (scene.textures.exists(key)) return;
   look = SARAH;
   const cols = 4;
-  const tex = scene.textures.createCanvas(key, FRAME_W * cols, FRAME_H * DIRECTIONS.length);
-  directionRows(scene, key, tex.getContext(), FRAME_W, FRAME_H, 1, cols);
+  const tex = scene.textures.createCanvas(key, FRAME_W * p * cols, FRAME_H * p * DIRECTIONS.length);
+  directionRows(scene, key, tex.getContext(), FRAME_W * p, FRAME_H * p, p, cols);
   tex.refresh();
-  tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  if (!out) tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
   look = FARMER;
 }
 

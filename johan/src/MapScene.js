@@ -87,7 +87,7 @@ export default class MapScene extends Phaser.Scene {
     this.player.sprite.setScale(scale);
     // evening (Thursday after the braai, Saturday's date): dark (Derik's place
     // darkens itself on Thursday)
-    if (isEvening() && !(this.scene.key === 'Derik' && today() === THURSDAY)) dusk(this, MW, MH);
+    if (isEvening() && !(this.scene.key === 'Derik' && today() === THURSDAY)) this.dark = dusk(this, MW, MH);
     if (isRaining()) rain(this, MW, MH); // Friday (src/weather.js)
     umbrella(this); // (his umbrella up, in it)
     showParked(this, scale);

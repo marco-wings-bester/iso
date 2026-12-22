@@ -17,17 +17,23 @@ import { FRIDAY } from './weather.js';
 // afterwards, he sits with them again. Once he's seen the fountain for
 // himself ('fountainLooked'), the bookshelf has the answer: a book on
 // finding water under the ground ('readDowsing'; how plainly he takes it in
-// is at the hint level). By then Derik and
-// Abraham are on to beer; he thanks them, says he's off to bed, and has a
-// plan to find the fountain's water tomorrow ('dowsePlan', and he's tired).
+// is at the hint level): his oupa's, who lent it to Derik years ago, and
+// could find water where nobody else could. By then Derik and
+// Abraham are on to beer; he thanks them, says he's off to get his tools
+// ready and then to bed, and has a plan to find the fountain's water tomorrow
+// ('dowsePlan', and he's tired). The tools, before bed: the saw and his
+// oupa's old spade, out of the tool shed (`toolsLeft`).
 // If he slept on Friday without reading the book, Derik's at home on Saturday
 // morning too (on his own, Abraham gone home; not off fishing yet:
 // src/BeachScene.js), and the book is still there for him.
 
+// Friday, his plan made: are there tools still to get ready for tomorrow?
+export const toolsLeft = () => today() === FRIDAY && hasFlag('dowsePlan') && !(hasFlag('saw') && hasFlag('shovel'));
+
 // Derik's at home on Saturday morning till Johan's read the book.
 export const saturdayAtDerik = () => today() === FRIDAY + 1 && !hasFlag('readDowsing');
 
-const ABRAM = {
+export const ABRAM = { // (at the fountain on Sunday too: src/party.js)
   name: { af: 'Abraham', en: 'Abraham' }, color: '#7a4a9a',
   look: {
     hair: 'short',
@@ -208,7 +214,8 @@ export async function atDerikBooks(scene) {
   const gap = scene.add.rectangle(127, 24, 3, 7, 0x4a2a14).setOrigin(0).setDepth(1);
   player.dir = 'down';
   player.act('player-px-read');
-  await scene.think({ af: '“Water onder die grond: hoe om dit te vind.” Kom ek lees gou…', en: '"Water under the ground: how to find it." Let me have a read…' });
+  await scene.think({ af: '“Water onder die grond: hoe om dit te vind.” En hier voorin staan ’n naam: Johannes de Wet. Dis Oupa se boek!', en: '"Water under the ground: how to find it." And there\'s a name in the front: Johannes de Wet. It\'s Oupa\'s book!' });
+  await scene.think({ af: 'Kom ek lees gou…', en: 'Let me have a read…' });
   await scene.think(line('dowsingBook'));
   player.stop();
   player.face('up'); // (back on the shelf)
@@ -216,9 +223,15 @@ export async function atDerikBooks(scene) {
   await wait(300);
   player.face('left');
   setFlag('readDowsing');
+  const oupasBook = [
+    ['jones', { af: 'Derik, dis my oupa se boek hierdie!', en: "Derek, this is my oupa's book!" }],
+    ['derik', { af: 'O ja! Hy het dit jare gelede vir my geleen. Jou oupa kon water kry waar niemand anders kon nie.', en: 'Oh yes! He lent it to me years ago. Your oupa could find water where nobody else could.' }],
+    ['jones', { af: 'Regtig? Daarvan het hy my nooit vertel nie…', en: 'Really? He never told me about that…' }],
+  ];
   if (today() !== FRIDAY) {
     // (Saturday morning: off to do it right away)
     await converse(scene, cast(scene), [
+      ...oupasBook,
       ['jones', { af: 'Dankie, Derik! Nou weet ek wat om te doen.', en: 'Thanks, Derek! Now I know what to do.' }],
       ['derik', { af: 'Sterkte met die fontein, Johan! Ek gaan nou visvang.', en: "Good luck with the fountain, Jones! I'm off fishing now." }],
       () => setFlag('dowsePlan'),
@@ -228,9 +241,10 @@ export async function atDerikBooks(scene) {
   }
   beer(scene);
   await converse(scene, cast(scene), [
+    ...oupasBook,
     ['abraham', { af: 'Gesondheid! Kom, Johan, ’n biertjie?', en: 'Cheers! Come on, Jones, a beer?' }],
     ['jones', { af: 'Baie dankie, Derik en Abraham, vir die koffie en die geselskap!', en: 'Thanks so much, Derek and Abraham, for the coffee and the company!' }],
-    ['jones', { af: 'Wens ek kon bly, maar ek moet gaan slaap sodat ek lekker vars is môre.', en: "Wish I could stay, but I must get to bed so I'm nice and fresh tomorrow." }],
+    ['jones', { af: 'Wens ek kon bly, maar ek moet my gereedskap vir môre gaan regkry en dan gaan slaap.', en: "Wish I could stay, but I must go and get my tools ready for tomorrow, and then get to bed." }],
     ['jones', { af: 'Ek het ’n plan vir die fontein se water.', en: "I've got a plan for the fountain's water." }],
     ['derik', { af: 'Nou toe! Lekker slaap, Johan.', en: 'Well then! Sleep well, Jones.' }],
     ['abraham', { af: 'Sterkte môre! Die dorp reken op jou.', en: 'Good luck tomorrow! The town is counting on you.' }],

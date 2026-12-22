@@ -5,6 +5,7 @@ import { createVillager, createCharacter } from './CharacterSprite.js';
 import { line } from './hints.js';
 import { dateReady } from './datePlan.js';
 import { today, SUNDAY, inTuxedo } from './days.js';
+import { isEvening } from './evening.js';
 
 // Faan's tailor shop in town (ROOMS.tailor): suits to rent. On Saturday,
 // with his date with Steffi tonight ('datePlan', src/datePlan.js), Johan
@@ -76,12 +77,13 @@ export async function atFaan(scene) {
   lock(scene, true);
   const talk = steps => converse(scene, cast(scene), steps);
   if (today() === SUNDAY && hasFlag('tuxedo')) {
+    const hello = isEvening() ? { af: 'Naand', en: 'Evening' } : { af: 'Môre', en: 'Morning' };
     // the tuxedo back, folded (picked up off his table at home: 'tuxTaken')
     if (hasFlag('tuxBack')) await talk([['faan', { af: 'Dankie weer, Johan! Lekker Sondag.', en: 'Thanks again, Jones! Have a lovely Sunday.' }]]);
-    else if (!hasFlag('tuxTaken')) await talk([['faan', { af: 'Môre, Johan! Hoe was die aand?', en: 'Morning, Jones! How was the evening?' }], ['jones', { af: 'Wonderlik, dankie, Faan!', en: 'Wonderful, thanks, Faan!' }]]);
+    else if (!hasFlag('tuxTaken')) await talk([['faan', { af: `${hello.af}, Johan! Hoe was die afspraak?`, en: `${hello.en}, Jones! How was the date?` }], ['jones', { af: 'Wonderlik, dankie, Faan!', en: 'Wonderful, thanks, Faan!' }]]);
     else {
       await talk([
-        ['jones', { af: 'Môre, Faan! Hier is jou tuxedo terug, mooi opgevou.', en: "Morning, Faan! Here's your tuxedo back, neatly folded." }],
+        ['jones', { af: `${hello.af}, Faan! Hier is jou tuxedo terug, mooi opgevou.`, en: `${hello.en}, Faan! Here's your tuxedo back, neatly folded.` }],
         ['faan', { af: 'Dankie, Johan! En hoe was die aand met die mooi meisie?', en: 'Thank you, Jones! And how was the evening with the pretty girl?' }],
         ['jones', { af: 'Die beste aand van my lewe!', en: 'The best evening of my life!' }],
         ['faan', { af: 'Dit hoor ek graag. Die hoenders sê ook dankie… hulle lê al lekker by my vrou se hoenderhok.', en: "That's good to hear. The hens say thanks too… they've settled in nicely at my wife's hen house." }],
@@ -100,7 +102,9 @@ export async function atFaan(scene) {
       ['faan', { af: 'Goeiedag, meneer! Welkom by my kleremakery. Ek is Faan.', en: "Good day, sir! Welcome to my tailor shop. I'm Faan." }],
       ['jones', { af: 'Goeiedag, Faan! Ek is Johan. Ek gaan vanaand uit met ’n baie mooi meisie, en ek het ’n tuxedo nodig.', en: "Good day, Faan! I'm Jones. I'm going out tonight with a very pretty girl, and I need a tuxedo." }],
       ['faan', { af: '’n Afspraak! Dan het ek net die regte een vir jou. Dit kos R300 om te huur.', en: 'A date! Then I have just the one for you. It costs R300 to rent.' }],
-      ['jones', { af: 'R300… Ek het ongelukkig nie ’n sent nie.', en: "R300… Unfortunately I haven't got a cent." }],
+      ['jones', hasFlag('eggsSold')
+        ? { af: 'R300… My eiergeld is klaar Derik s’n. Ek het ongelukkig nie ’n sent nie.', en: "R300… My egg money went to Derek. Unfortunately I haven't got a cent." }
+        : { af: 'R300… Ek het ongelukkig nie ’n sent nie.', en: "R300… Unfortunately I haven't got a cent." }],
       ['faan', { af: 'Hmm. Dis ’n probleem.', en: "Hmm. That's a problem." }],
       ['jones', { af: 'Wag… ek is ’n boer. Sal jy nie dalk iets van my plaas aanvaar nie? Ek het hoenders, en tamaties.', en: "Wait… I'm a farmer. Would you take something from my farm instead? I have hens, and tomatoes." }],
       ['faan', { af: 'Hoenders en tamaties? Nou praat jy my taal! My vrou maak die beste tamatiebredie in die dorp.', en: 'Hens and tomatoes? Now you’re talking! My wife makes the best tomato stew in town.' }],

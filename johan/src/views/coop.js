@@ -3,10 +3,14 @@ import { grid, outline, blit } from '../pixelArt.js';
 import { hash, band, pixels, rgb } from './art.js';
 import { hasFlag, setFlag, getValue, setValue } from '../state.js';
 import { line } from '../hints.js';
+import { wantsEggs } from '../chores.js';
 
 // Inside the hen house on the farm: a plank wall with a little window, the
 // sun slanting in, a row of nest boxes with hens sitting in them, and more
-// hens pecking about in the straw. Tapping a hen: she clucks and hops. Once
+// hens pecking about in the straw. Tapping a hen: she clucks and hops. On
+// Wednesday, needing R15 to pay Derik back, he takes the eggs from under the
+// three in the nest boxes, a dozen in all (`eggNests`, then 'eggs':
+// src/chores.js). Once
 // Derik has asked for meat for his braai ('needMeat', src/derik.js), with the
 // knife from the tool shed ('knife') Johan takes two of them for it (`hens`,
 // then 'chickens'); without it, he can't. On Saturday, for the tuxedo he
@@ -18,6 +22,7 @@ const WALL = [[96, 60, 36], [122, 80, 48], [148, 102, 62], [172, 124, 78]];
 const STRAW = [[150, 112, 48], [184, 142, 64], [214, 176, 86], [236, 204, 118]];
 const SEAM = [62, 38, 22];
 const NEED = 2; // hens for the braai (and for Faan)
+const EGGS = 4; // under each hen in the nest boxes
 
 // The hens: three in the nest boxes, three about the floor (fx, fy: where
 // her feet are, as parts of the view; nest: sitting, no legs).
@@ -137,6 +142,40 @@ function animate(scene, w, h) {
     }
     return { ...hn, img };
   });
+  // the eggs peeping out from under the ones in the nest boxes
+  if (wantsEggs()) {
+    const from = getValue('eggNests') ?? 0; // (nests emptied already: from the left)
+    scene.hens.filter(hn => hn.nest).slice(from).forEach((hn) => {
+      hn.eggs = scene.add.graphics().setDepth(6);
+      for (let i = 0; i < EGGS; i++) {
+        const ex = hn.x + (i - (EGGS - 1) / 2) * 4.6 * k;
+        const ey = hn.y - (i % 2 ? 0.6 : 0) * k;
+        hn.eggs.fillStyle(0x2e1d0c).fillEllipse(ex, ey, 5 * k, 6 * k);
+        hn.eggs.fillStyle(0xf4dcc0).fillEllipse(ex, ey, 3.8 * k, 4.8 * k);
+        hn.eggs.fillStyle(0xfff4e4).fillEllipse(ex - 0.7 * k, ey - 1 * k, 1.4 * k, 1.6 * k);
+      }
+    });
+  }
+}
+
+// The eggs from under her, into his hat: four at a time, a dozen in all.
+function takeEggs(scene, hen, k) {
+  const { eggs } = hen;
+  hen.eggs = null;
+  scene.tweens.add({ targets: hen.img, y: hen.y - 5 * k, duration: 160, yoyo: true, ease: 'Quad.easeOut' });
+  scene.tweens.add({ targets: eggs, y: 14 * k, alpha: 0, duration: 350, delay: 120, onComplete: () => eggs.destroy() });
+  const nests = (getValue('eggNests') ?? 0) + 1;
+  setValue('eggNests', nests);
+  if (nests < 3) {
+    scene.say(nests === 1 ? { af: 'Vier vars eiers! Ekskuus, my hennetjie.', en: 'Four fresh eggs! Excuse me, my girl.' } : { af: 'Agt…', en: 'Eight…' });
+    return;
+  }
+  setFlag('eggs');
+  scene.busy = true;
+  scene.time.delayedCall(500, () => {
+    scene.busy = false;
+    scene.say(line('eggsFound'), () => scene.close());
+  });
 }
 
 function feathers(scene, x, y, k) {
@@ -158,6 +197,10 @@ function tap(scene, x, y) {
   const hop = () => scene.tweens.add({ targets: hen.img, y: hen.y - 4 * k, duration: 110, yoyo: true, ease: 'Quad.easeOut' });
   if (hasFlag('tuxAsked') && !hasFlag('faanHens')) {
     catchHen(scene, hen, k);
+    return true;
+  }
+  if (hen.eggs) {
+    takeEggs(scene, hen, k);
     return true;
   }
   if (!hasFlag('needMeat') || hasFlag('chickens')) {
