@@ -1,6 +1,6 @@
 // Pietman's save (localStorage 'boer-pietman'): where he is ({ place, room })
-// and what he's wearing ({ shades }), which stays as he goes from place to
-// place.
+// and, as he goes from place to place, what he's wearing ({ shades }) and
+// whether he's met the koggelmander at the lavender ({ koggelmander }).
 const SAVE = 'boer-pietman';
 
 export function load() {
@@ -11,9 +11,10 @@ export function load() {
   }
 }
 
-// where he is now (his sunglasses stay as they are)
+// where he is now (the rest stays as it is)
 export function save(data) {
-  write({ ...data, shades: load().shades });
+  const { shades, koggelmander } = load();
+  write({ ...data, shades, koggelmander });
 }
 
 export function wearingShades() {
@@ -22,6 +23,14 @@ export function wearingShades() {
 
 export function setShades(on) {
   write({ ...load(), shades: on });
+}
+
+export function seenKoggelmander() {
+  return !!load().koggelmander;
+}
+
+export function setSeenKoggelmander() {
+  write({ ...load(), koggelmander: true });
 }
 
 function write(data) {
