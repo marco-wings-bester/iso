@@ -2,6 +2,7 @@ import { createVillager } from './CharacterSprite.js';
 import { FRAME_H, FEET_Y, ART_PX } from './constants.js';
 import { grid, outline, blit } from './pixelArt.js';
 import { walkSprite } from './bob.js';
+import { isRaining } from './weather.js';
 
 // Life in the town (TownScene), in picture px: people at the restaurant's
 // and the cafe's tables, a waiter going between them; now and then the door
@@ -35,7 +36,7 @@ const WAITER_ROUTES = [
 // one who checks it.
 const DOOR = { x: 738, y: 978, w: 28, h: 70 };
 const MAILBOX = { x: 662, y: 1080 };
-const NEIGHBOUR = { key: 'town-neighbour', look: { hair: 'bob', skirt: true, palette: { ...S, ...SHOES, R: '#c8c8c8', r: '#a0a0a0', C: '#b878b8', c: '#905890', O: '#5a4a6a', o: '#3e3448' } } };
+export const NEIGHBOUR = { key: 'town-neighbour', look: { hair: 'bob', skirt: true, palette: { ...S, ...SHOES, R: '#c8c8c8', r: '#a0a0a0', C: '#b878b8', c: '#905890', O: '#5a4a6a', o: '#3e3448' } } };
 
 function person(scene, key, look) {
   createVillager(scene, key, look);
@@ -129,6 +130,7 @@ export function pigeonFlock(scene, spots, k) {
 }
 
 export function animateTown(scene) {
+  if (isRaining()) return; // (Friday: nobody sits out in the rain, nor the cats)
   const k = scene.map.scale;
 
   // folk at the tables, breathing, now and then looking about
@@ -161,9 +163,14 @@ export function animateTown(scene) {
   door.fillStyle(0x24160c).fillRect(DOOR.x, DOOR.y, DOOR.w, DOOR.h);
   door.fillStyle(0x5a7aa0).fillRect(DOOR.x - 6, DOOR.y + 2, 6, DOOR.h - 2);
   const neighbour = person(scene, NEIGHBOUR.key, NEIGHBOUR.look).setVisible(false);
+  scene.neighbour = neighbour; // (out at her mailbox, or not: src/townDoors.js)
   const letter = scene.add.rectangle(0, 0, 14, 9, 0xfffaf0).setStrokeStyle(2, 0x2e1d0c).setVisible(false);
   const step = { x: DOOR.x + DOOR.w / 2, y: DOOR.y + DOOR.h + 2 };
   const mail = () => scene.time.delayedCall(rand(9000, 18000), () => {
+    if (scene.busy) { // (Johan's at someone's door, hers perhaps)
+      mail();
+      return;
+    }
     door.setVisible(true);
     neighbour.setPosition(step.x, step.y).setDepth(step.y).setVisible(true).play(`${NEIGHBOUR.key}-idle-down`);
     scene.time.delayedCall(700, () => walkSprite(scene, neighbour, NEIGHBOUR.key, [{ x: 720, y: 1066 }, { ...MAILBOX }], 55, () => {

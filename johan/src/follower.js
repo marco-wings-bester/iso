@@ -4,8 +4,9 @@ import { steffiDressed, steffiCasual } from './steffi.js';
 
 // Steffi on their date: from her front door ('withSteffi', src/steffiHouse.js)
 // till dinner's done ('dateDone', src/restaurant.js); and on Sunday, from her
-// door to tea at Marinel's and on to his oupa's grave ('teaSteffi' till
-// 'sundayDone', src/sunday.js), in her everyday clothes; she walks with Johan
+// door to tea at Marinel's, on to his oupa's grave and to the party at the
+// fountain ('teaSteffi' till 'sundayDone', src/sunday.js, src/party.js), in
+// her everyday clothes; she walks with Johan
 // wherever he goes, a step or two behind him, along the way he went. In every
 // place (the maps, the farm, inside): `scene.follower`, or null.
 

@@ -21,16 +21,24 @@
 // tractor's keys on the bookshelf ('tractorKeys'), ploughing ('plowed'), a
 // bucket from each well ('wellTop'; 'wellBottom', which is dry); the fishing
 // rod ('rod'), an old shoe hooked in the pond ('shoe'), and the bottom well
-// works again ('wellFixed'); all done ('choresDone'). Thursday, Derik's braai at his place: Johan pays him back
-// ('repaid'); Derik has no meat ('needMeat') → the knife in the tool shed
+// works again ('wellFixed', and 'farmDone'); a dozen eggs from the hen house
+// ('eggs') sold in town for the R15 he owes Derik ('eggsSold'); all done
+// ('choresDone'). Thursday, at the crossroads, he can lend Pieter a hammer
+// for his fence ('fenceAsked', 'hammer', 'fenceFixed': src/fence.js; he needn't,
+// so the day select leaves it out). Derik's braai at his place: Johan pays him
+// back ('repaid'); a jackal stole Derik's meat ('needMeat') → the knife in the tool shed
 // ('knife') → two hens from the hen house (`hens`, then 'chickens') → on
 // Derik's grill ('meatBrought') → no salt ('needSalt'), none at home either
 // ('noSaltHome') → Marinel at the cafe lends hers ('salt') → salted ('salted')
 // → they eat on the log by the fire as night falls, then Johan's off to bed
 // ('braaiDone', and 'tired'). Friday, rain: coffee at Derik's with Abraham
-// ('metAbraham'), who ask him to look at the town's dry fountain ('fixFountain').
-// Saturday: the fountain fixed ('fountainFixed') and a date with Steffi
-// tonight ('dateSteffi'): he'd better book a table ('datePlan',
+// ('metAbraham'), who ask him to look at the town's dry fountain ('fixFountain'
+// → 'fountainLooked'); his oupa's book on finding water ('readDowsing',
+// 'dowsePlan'), and his tools for tomorrow ('saw', 'shovel'). Saturday: a
+// willow stick from the river ('willowStick') leads him to the fountain's water
+// ('foundLeak'), the spring his oupa built ('springClear'), and the fountain
+// runs ('fountainFixed'); and a date with Steffi, whom he'd seen go by on
+// Tuesday ('sawSteffi'), tonight ('dateSteffi'): he'd better book a table ('datePlan',
 // src/datePlan.js) → booked with Lize at the restaurant ('tableBooked'), who
 // says it's formal → Faan the tailor wants two hens and tomatoes for a
 // tuxedo ('tuxAsked') → two hens caught ('faanHens') and a basket of tomatoes
@@ -39,10 +47,13 @@
 // ('hadWine') → her photo on the wall, and it's nearly seven ('dateGo'): she
 // walks with him ('withSteffi') → dinner at the restaurant → he walks her
 // home ('walkHome') → goodnight at her door ('dateDone'; he's 'tired').
+// Sunday: Marinel's salt pot back ('saltTaken', 'saltBack') and Faan's tuxedo
+// ('tuxTaken', 'tuxBack'), tea with Steffi ('teaSteffi', 'teaDone'), his oupa's
+// grave ('graveDone'), the party at the fountain ('sundayDone'; he's 'tired').
 // Numbers kept with them: `day`, the day of the week (0 = Monday, the day
 // the story starts; one on each night he sleeps: src/days.js), and
 // `loanDay`, the day Derik lent him the R15 (his braai is two days later);
-// `hens`, `faanCaught` and `tomatoesPicked`, how many so far.
+// `eggNests`, `hens`, `faanCaught` and `tomatoesPicked`, how many so far.
 // (v2: progress saved under the old order — read, sleep, Bob — is dropped.)
 const KEY = 'farm-walk-story-v2';
 let flags = {};
@@ -62,26 +73,30 @@ try {
 // The story done by the start of each day, for the day select (src/menu.js):
 // Tuesday begins the morning after the pie (Bob at the gate); Wednesday after
 // Tuesday's trip to the beach (Derik's loan, the coffee, a bike ride);
-// Thursday after Wednesday's farm work; Friday after Derik's braai; Saturday
+// Thursday after Wednesday's farm work and the eggs; Friday after Derik's braai; Saturday
 // after Friday's rainy day (Derik and Abraham ask about the fountain, the
 // book on dowsing); Sunday after Saturday (the fountain fixed, and the date
 // with Steffi).
 const MONDAY = ['key', 'read', 'picker', 'apple', 'baked', 'ate', 'slept'];
 const TUESDAY = [...MONDAY, 'metBob', 'gavePie', 'bobSat', 'pieEaten', 'sarahKnocked', 'bobHidden', 'sarahVisited',
-  'chestStuck', 'crowbar', 'bobHome', 'level2', 'noCash', 'loan', 'coffee', 'exercised'];
-const WEDNESDAY = [...TUESDAY, 'tractorKeys', 'plowed', 'wellTop', 'wellBottom', 'rod', 'shoe', 'wellFixed', 'choresDone'];
+  'chestStuck', 'crowbar', 'bobHome', 'level2', 'sawSteffi', 'noCash', 'loan', 'coffee', 'exercised'];
+const WEDNESDAY = [...TUESDAY, 'tractorKeys', 'plowed', 'wellTop', 'wellBottom', 'rod', 'shoe', 'wellFixed', 'farmDone',
+  'eggs', 'eggsSold', 'choresDone'];
 const THURSDAY = [...WEDNESDAY, 'repaid', 'needMeat', 'knife', 'chickens', 'meatBrought', 'needSalt', 'noSaltHome',
   'salt', 'salted', 'braaiDone'];
-const FRIDAY = [...THURSDAY, 'umbrella', 'rainOut', 'metAbraham', 'fixFountain', 'fountainLooked', 'readDowsing', 'dowsePlan'];
-const SATURDAY = [...FRIDAY, 'saw', 'willowStick', 'foundLeak', 'shovel', 'fountainFixed', 'metSteffi', 'dateSteffi',
+const FRIDAY = [...THURSDAY, 'umbrella', 'rainOut', 'metAbraham', 'fixFountain', 'fountainLooked', 'readDowsing', 'dowsePlan', 'saw', 'shovel'];
+const SATURDAY = [...FRIDAY, 'willowStick', 'foundLeak', 'springClear', 'fountainFixed', 'metSteffi', 'dateSteffi',
   'datePlan', 'tuxAsked', 'faanHens', 'tomatoes', 'tuxedo', 'tableBooked', 'dateReady', 'hadWine', 'dateGo',
   'withSteffi', 'walkHome', 'dateDone'];
+
+export const storyBefore = n => [[], MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY][n];
 
 // Start again on day `n` (0: Monday), with the story done up to then.
 export function startDay(n) {
   resetFlags();
-  [[], MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY][n].forEach(setFlag);
+  storyBefore(n).forEach(setFlag);
   if (n >= 2) setValue('loanDay', 1); // Derik lent him the R15 on Tuesday
+  if (n >= 3) setValue('eggNests', 3); // (the eggs he sold on Wednesday)
   if (n >= 4) setValue('hens', 2); // (two for the braai…
   if (n >= 6) {
     setValue('faanCaught', 2); // …two for Faan,

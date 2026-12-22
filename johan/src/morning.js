@@ -12,8 +12,8 @@ export function wakeThought() {
   const af = [];
   const en = [];
   if (choresLeft()) {
-    af.push('Vandag moet ek die land ploeg en die putte nagaan.');
-    en.push('Today I have to plough the land and check the wells.');
+    af.push('Vandag moet ek die land ploeg en die putte nagaan. En ek skuld Derik nog R15… met ’n leë beursie.');
+    en.push("Today I have to plough the land and check the wells. And I still owe Derek R15… with an empty wallet.");
   }
   const braai = getSetting('hints') === 'none' ? null : daysToBraai();
   if (braai === 1) {

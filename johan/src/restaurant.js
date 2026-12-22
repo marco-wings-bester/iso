@@ -11,7 +11,8 @@ import { hearts } from './steffi.js';
 // The restaurant on the town square (ROOMS.restaurant): tables laid for
 // dinner, and Lize at her stand by the door with the bookings book. On
 // Saturday, with his date with Steffi tonight ('datePlan', src/datePlan.js),
-// Johan books the table for two by the window, at seven ('tableBooked').
+// Johan books the table for two by the window, at seven ('tableBooked'), and
+// Lize won't hear of him paying: he's the one who fixed the fountain.
 // (She mentions they dress up for dinner here: a tuxedo would be just the
 // thing, src/tailor.js.) That evening, Johan comes in with Steffi
 // (src/follower.js): Lize shows them to their table, they sit down to dinner
@@ -108,8 +109,10 @@ async function dinner(scene) {
     ['steffi', { af: 'Mmm, die kos is heerlik!', en: 'Mmm, the food is delicious!' }],
     ['jones', { af: 'Amper so lekker soos Derik se braaihoender.', en: "Almost as good as Derek's braai chicken." }],
     ['steffi', { af: 'Vertel my, hoe het jy die fontein reggekry?', en: 'Tell me, how did you fix the fountain?' }],
-    ['jones', { af: 'Met ’n wilgerstok van die rivier! Hy het my reguit na die lek gelei.', en: 'With a willow stick from the river! It led me straight to the leak.' }],
-    ['steffi', { af: '’n Boer, ’n loodgieter, én ’n towenaar!', en: 'A farmer, a plumber, and a wizard!' }],
+    ['jones', { af: 'Met ’n wilgerstok van die rivier! Hy het my reguit na ’n ou fonteinoog gelei… en raai wie het dit gebou? My oupa.', en: 'With a willow stick from the river! It led me straight to an old spring… and guess who built it? My oupa.' }],
+    ['steffi', { af: 'En hy het jou nooit gesê nie?', en: 'And he never told you?' }],
+    ['jones', { af: 'Nie ’n woord nie. Seker gewag dat ek dit self kry.', en: 'Not a word. He must have been waiting for me to find it myself.' }],
+    ['steffi', { af: '’n Boer, ’n waterwyser, én ’n skatjagter!', en: 'A farmer, a water diviner, and a treasure hunter!' }],
     () => hearts(scene, player.sprite),
     ['jones', { af: 'Op jou, Steffi.', en: 'To you, Steffi.' }],
     ['steffi', { af: 'Op ons. Gesondheid!', en: 'To us. Cheers!' }],
@@ -171,6 +174,8 @@ export async function atLize(scene) {
       ['jones', { af: 'Seweuur is perfek.', en: "Seven is perfect." }],
       ['lize', { af: 'Op watter naam?', en: 'In what name?' }],
       ['jones', { af: 'Johan.', en: 'Jones.' }],
+      ['lize', { af: 'Johan? Dis mos jy wat die fontein reggemaak het! Dan is vanaand se ete op die huis.', en: "Jones? You're the one who fixed the fountain! Then tonight's dinner is on the house." }],
+      ['jones', { af: 'Op die huis? Sjoe, baie dankie!', en: 'On the house? Wow, thank you so much!' }],
       () => setFlag('tableBooked'),
       ['lize', hasFlag('tuxedo')
         ? { af: 'Klaar bespreek! En mag ek sê, meneer, jy lyk baie deftig.', en: 'All booked! And may I say, sir, you look very smart.' }

@@ -74,17 +74,19 @@ he lent the R15: Derik, and Johan's first thought of the day, remind him as it c
 it can't be before then. **Thursday** is the braai, at Derik's place: only the farm,
 the beach and Derik's place are open (the town and the river not today), and
 Derik's not fishing but waiting by the fire in his boma; tapping him there,
-Johan pays back the R15 ('repaid'). He's lit the fire, but he hasn't got any
-meat: would Johan bring some? Back on the farm, tapping the hen house looks
+Johan pays back the R15 ('repaid'). He's lit the fire, but a jackal's stolen the
+meat off his stoep: would Johan bring some? Back on the farm, tapping the hen house looks
 inside it (`src/views/coop.js`): hens on their nests and in the straw. To
 take two for the braai Johan needs a knife; it's on the workbench in the tool
 shed (from then on). With two chickens, back to Derik's: on a grill over the
-fire. Only, he hasn't any salt either. In the kitchen cupboard at home Johan finds his salt pot empty;
+fire. Only, his salt's finished, the last of it on the fish he dries. In the kitchen cupboard at home Johan finds his salt pot empty;
 Marinel at the cafe lends him hers, after a chat; back at Derik's, the
 chicken's salted. A little later it's done: they sit on the log behind the
 fire and eat, night falling as they talk, till Johan's off home to bed.
 That evening it's dark everywhere he goes (`src/evening.js`); all that's left
-is bed, and then it's Friday: rain, all day, everywhere out of doors
+is bed. (On the way there he can lend a hand: at the crossroads Bob's mending
+his fence, Louise standing over him, and his hammer's broken; there's one in
+Johan's tool shed. `src/fence.js`; it's not needed to go on.) Then it's Friday: rain, all day, everywhere out of doors
 (`src/weather.js`), and Johan hears it as he wakes. He won't go out in it
 without his umbrella, which is in the big chest in the farmhouse; out of
 doors he holds it up over his head (indoors it's shut). That day Derik's at
@@ -92,7 +94,25 @@ home: tapping his farmhouse, Johan goes in, and Derik and his friend Abraham
 are at the kitchen table over coffee (`src/derikHouse.js`). They ask him to
 join them, and talk about the fountain on the town square, which has
 stopped working (it's dry: `scripts/dry-fountain.py`); could Johan have a
-look at it?
+look at it? He does, and back at Derik's there's a book about finding water,
+with his own oupa's name in it. He gets his tools ready for the morning, the
+saw and his oupa's old spade, and goes to bed. Nobody else is out in the rain.
+
+**Saturday**: at the river he meets Steffi, asks her out for the evening (she
+lives in the pink house by the beach road) and cuts a willow stick, which
+leads him to where the fountain's water is seeping away at the top of the
+town (`src/dowsing.js`). He digs (`src/fountainFix.js`), and looks down into
+an old stone-built spring, choked with roots (`src/views/spring.js`): with
+the roots chopped through, the water wells up and washes the front stone
+clean. "J. d. W. 1958": his oupa built it. The fountain runs, and Lize at the
+restaurant won't let him pay for dinner. The tuxedo from Faan
+(`src/tailor.js`), Steffi from her door, dinner (`src/restaurant.js`), and
+home.
+
+**Oupa** runs through the week, a word at a time: Marinel at the cafe
+remembers him (Tuesday), he taught Johan to plough and dug the well
+(Wednesday), it's his book and his spade (Friday), his spring (Saturday), and
+his grave and the party (Sunday).
 
 **Bedtime**: before he gets into bed he goes to the table, quickly changes
 into his boxers and folds his clothes on it (on Saturday night the
@@ -107,8 +127,13 @@ back to the cafe, and she asks him and Steffi round for tea that afternoon
 at her house, the little light blue one beside Steffi's at the beach. He
 fetches Steffi from her door (she walks with him from then on), they have
 tea and milk tart at Marinel's (`ROOMS.marinel`), and Steffi comes along to
-his oupa's grave in the churchyard. There they say goodbye, she walks home,
-and only then is Johan tired: to bed, and the week is done. (His tuxedo was
+his oupa's grave in the churchyard. As they stand there the evening falls, and
+there's music from the town: everyone's at the fountain, for him
+(`src/party.js`). Derik, Abraham, Marinel with the rest of the milk tart, Bob
+and Louise (what she says depends on whether Johan owned up on Monday, and on
+whether her fence is mended) and Lily in the water. He and Steffi dance, and
+tomorrow she'll teach him to pan for gold. Only then is Johan tired: to bed,
+and the week is done. (His tuxedo was
 for Saturday: on Sunday he's in his farm clothes again.)
 
 **Wednesday** there's farm work before bed (`src/chores.js`; the morning
@@ -117,9 +142,12 @@ the tractor the keys are gone again, the engine silent; they're on the
 bookshelf in the farmhouse, and with them the engine starts and off he goes,
 clods rolling past. And see that the wells work: a bucket from each. The top
 one comes up full (and the pail beside that well has water in it after); the
-bottom one, by the orchard, comes up empty: that well has run dry (to put
-right on Thursday). Both done, he's tired out and can go to bed. That
-afternoon **the town** opens: down the road from the crossroads (before then
+bottom one, by the orchard, comes up empty: that well has run dry (an old
+shoe in its pipe, which he fishes out off the jetty). And he still owes Derik
+R15, with an empty wallet: a dozen eggs from under the hens in the nest boxes
+(`src/views/coop.js`), which the neighbour in town, always baking, buys from
+him at her door (`src/townDoors.js`). All done, he's tired out and can go to
+bed. With the farm work done **the town** opens: down the road from the crossroads (before then
 he turns back: "not today", or "farm work first"), a square with a fountain,
 houses, a cafe and a restaurant to walk round (`src/TownScene.js`; the map is
 `public/assets/town.jpg`, from `art/town-source.jpg`, its paths baked into
@@ -136,7 +164,9 @@ diggers' camp with a tent, pans and a sluice, a rocker on the near sandbar and
 more pans on the far one. The river flows (Johan can't wade it), and the
 sluice has its own water. Steffi is there in the shallows, panning for gold
 (`src/steffi.js`): Johan's quite taken with her, asks what she's doing and
-about the town's dry fountain, and asks her out for Saturday night. The picture maps are
+about the town's dry fountain, and asks her out for Saturday night. (He saw
+her once before: on Tuesday she walks past at the crossroads, a pan under her
+arm, `src/stranger.js`.) The picture maps are
 `src/MapScene.js` scenes. Only in the talks with Bob and Louise (Pieter and
 Wiesie: at the gate, and in the farmhouse, where it matters whether she finds
 out) are Farmer Jones's replies picked from two (`src/dialog.js`); everywhere

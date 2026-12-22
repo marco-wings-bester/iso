@@ -5,7 +5,7 @@ import { placeVillagers, BEACH_VILLAGERS } from './villagers.js';
 import { asset } from './asset.js';
 import { talkToDerik, BY_DERIK } from './derik.js';
 import { hasFlag, setFlag } from './state.js';
-import { today, THURSDAY } from './days.js';
+import { today, THURSDAY, SUNDAY } from './days.js';
 import { saturdayAtDerik } from './derikHouse.js';
 import { think } from './bubble.js';
 import { line } from './hints.js';
@@ -13,6 +13,7 @@ import { park } from './bike.js';
 import { beachHouseAt } from './beachDoors.js';
 import { visit } from './doors.js';
 import { isEvening } from './evening.js';
+import { isRaining } from './weather.js';
 import { lampPost } from './nightLights.js';
 
 // The beach (assets/seaside.jpg), down the left-hand road from the crossroads:
@@ -62,9 +63,13 @@ export default class BeachScene extends MapScene {
     this.place(at, at ? null : 'crossroads');
     animateSeaside(this);
     lampPost(this, LAMP.x, LAMP.y, this.map.scale, isEvening()); // (src/nightLights.js)
-    // (not Derik on Thursday: he's at home, getting the braai going: src/DerikScene.js;
-    // nor on Saturday morning while Johan's still to read his book: src/derikHouse.js)
-    const here = today() === THURSDAY || saturdayAtDerik() ? BEACH_VILLAGERS.filter(v => v.id !== 'derik') : BEACH_VILLAGERS;
+    // (nobody on Friday, in the rain; not Derik on Thursday: he's at home,
+    // getting the braai going: src/DerikScene.js; nor on Saturday morning while
+    // Johan's still to read his book: src/derikHouse.js; and on Sunday evening
+    // he and Lientjie are at the fountain in town: src/party.js)
+    const away = today() === THURSDAY || saturdayAtDerik() ? ['derik']
+      : today() === SUNDAY && isEvening() ? ['derik', 'lientjie'] : [];
+    const here = isRaining() ? [] : BEACH_VILLAGERS.filter(v => !away.includes(v.id));
     this.villagers = placeVillagers(this, here, this.map.scale);
     if (!at || out) this.game.events.emit('location', { name: HERE });
     // out of the cafe, his coffee finished: wide awake now
@@ -76,8 +81,8 @@ export default class BeachScene extends MapScene {
 
   // Tapping someone: Johan walks over to them (the nearest he can get), and
   // they notice him; Derik, fishing, talks to him (src/derik.js). Tapping the
-  // cafe: in he goes (but not on Thursday evening, after Derik's braai: it's
-// shut by then).
+  // cafe: in he goes (but not on Thursday evening, after Derik's braai, or on
+  // Sunday evening: it's shut by then).
   tapThing(x, y) {
     const v = this.villagers.find(o => o.contains(x, y));
     const house = !v && beachHouseAt(x, y); // a house along the road: up to its door, and a knock (src/beachDoors.js)
@@ -88,8 +93,8 @@ export default class BeachScene extends MapScene {
     if (!v) {
       if (!CAFE.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)) return false;
       this.player.walkTo(CAFE_STEPS.x, CAFE_STEPS.y, () => {
-        // Thursday evening, home from Derik's braai: the cafe's shut for the night
-        if (today() === THURSDAY && isEvening()) {
+        // Thursday evening, home from Derik's braai, and Sunday evening: the cafe's shut for the night
+        if ((today() === THURSDAY || today() === SUNDAY) && isEvening()) {
           this.player.face('up');
           think(this, this.player.sprite, { af: 'Die kafee is al toe vir die aand. Tyd om huis toe te gaan.', en: "The cafe's closed for the night. Time to head home." });
         } else this.enterCafe();

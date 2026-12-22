@@ -10,6 +10,7 @@ import garden from './views/garden.js';
 import coop from './views/coop.js';
 import veg from './views/veg.js';
 import grave from './views/grave.js';
+import spring from './views/spring.js';
 import { t } from './i18n.js';
 import { UI } from './screen.js';
 import { FONT } from './bubble.js';
@@ -18,7 +19,8 @@ import { FONT } from './bubble.js';
 // from the jetty, from the tractor's seat, into the fire at home, up into
 // an apple tree, under the big pine, into his wallet, out of the cafe's
 // back window at its garden, inside the hen house, or down the rows of
-// tomatoes in the vegetable garden, or at his oupa's grave in the churchyard. Each view draws a pixel-art
+// tomatoes in the vegetable garden, at the spring he digs open in town, or
+// at his oupa's grave in the churchyard. Each view draws a pixel-art
 // picture (160px on the short side, scaled up crisp) and may animate it.
 // Tap or any key returns to the scene it came from (`from`: the farm, or the
 // farmhouse for the fire, the cafe for the wallet). A view can take taps itself (`tap` returns true,
@@ -26,7 +28,7 @@ import { FONT } from './bubble.js';
 // thoughts along the bottom with `scene.say(text, then)`, and look away itself
 // with `scene.close(after)`: a thought stays up until a tap or key moves it
 // along (and that's all that tap does, but for `then`).
-const VIEWS = { well, pond, tractor, fire, apple, pine, wallet, garden, coop, veg, grave };
+const VIEWS = { well, pond, tractor, fire, apple, pine, wallet, garden, coop, veg, grave, spring };
 const ART = 160;
 const FADE_MS = 300;
 

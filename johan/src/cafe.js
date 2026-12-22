@@ -224,8 +224,10 @@ export async function atCounter(scene) {
     return;
   }
   await converse(scene, cast(scene), [
-    ['sannie', { af: 'Welkom by die Cozy Seaside Cafe! Wat kan ek vir jou kry?', en: 'Welcome to the Cozy Seaside Cafe! What can I get you?' }],
-    ['jones', { af: '’n Koppie koffie, asseblief.', en: 'A cup of coffee, please.' }],
+    ['sannie', { af: 'Welkom by die Cozy Seaside Cafe! Ek is Marinel… Wag, is jy nie oom Johannes se kleinseun nie?', en: "Welcome to the Cozy Seaside Cafe! I'm Marinel… Wait, aren't you old Johannes's grandson?" }],
+    ['jones', { af: 'Dis ek, ja! Johan. Het jy my oupa geken?', en: "That's me! Jones. Did you know my oupa?" }],
+    ['sannie', { af: 'Van kleins af! Hy het altyd net daar by die venster gesit, met sy koffie en sy stories. Wat kan ek vir jou kry, Johan?', en: 'Since I was little! He always sat right there by the window, with his coffee and his stories. What can I get you, Jones?' }],
+    ['jones', { af: 'Dan vat ek ook ’n koffie, asseblief.', en: "Then I'll have a coffee too, please." }],
     ['sannie', { af: 'Een koffie, kom reg! Dis R15, asseblief.', en: "One coffee, coming up! That's R15, please." }],
     () => scene.think({ af: 'Kom ek kyk in my beursie…', en: 'Let me check my wallet…' }),
     () => scene.lookInWallet(),

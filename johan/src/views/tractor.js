@@ -337,7 +337,7 @@ function plough(scene, { k, hz, dashTop, vx, stack }, w) {
     clods.destroy();
     setFlag('plowed');
     scene.busy = false;
-    scene.say({ af: 'So! Die land is geploeg.', en: "There! The land's ploughed." }, () => scene.close());
+    scene.say({ af: 'So! Die land is geploeg, elke voor so reguit soos Oupa my gewys het.', en: "There! The land's ploughed, every furrow as straight as Oupa showed me." }, () => scene.close());
   });
 }
 

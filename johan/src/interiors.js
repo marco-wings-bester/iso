@@ -390,6 +390,12 @@ function fishingRod(ctx, x, y) {
   obj(ctx, x + 30, y, 4, 3, r => { r(0, 0, 4, 3, C.metalDk); r(1, 1, 2, 1, C.metal); });
 }
 
+// A hammer lying on its side: an ash handle, a steel head. 12×6.
+function hammer(ctx, x, y) {
+  obj(ctx, x, y + 2, 9, 2, r => { r(0, 0, 9, 2, C.wood); r(0, 0, 9, 1, C.woodLt); });
+  obj(ctx, x + 8, y, 3, 6, r => { r(0, 0, 3, 6, C.metal); r(0, 0, 1, 6, C.metalHi); r(2, 1, 1, 5, C.metalDk); });
+}
+
 // A spade, standing on its blade: a wooden shaft with a D-grip. 6×26.
 function spade(ctx, x, y) {
   obj(ctx, x + 1, y, 4, 3, r => { r(0, 0, 4, 1, C.woodDk); r(0, 0, 1, 3, C.woodDk); r(3, 0, 1, 3, C.woodDk); r(0, 2, 4, 1, C.woodDk); });
@@ -1670,14 +1676,25 @@ export const ROOMS = {
         flag: 'rod',
         found: 'rodFound',
       },
-      // the spade leaning in the corner, once he's found the leak in town (src/fountainFix.js)
+      // his oupa's old spade leaning in the corner, once he has his plan for
+      // the fountain's water (Derik's book: src/derikHouse.js, src/fountainFix.js)
       shovel: {
         area: { x: 92, y: 92, w: 14, h: 32 },
         stand: { x: 86, y: 112 },
         prop: { x: 96, y: 94, w: 8, h: 28, draw: ctx => spade(ctx, 1, 1) },
-        need: () => hasFlag('foundLeak'),
+        need: () => hasFlag('readDowsing') || hasFlag('foundLeak'),
         flag: 'shovel',
         found: 'shovelFound',
+      },
+      // the hammer on the crate, for Pieter's fence on Thursday (src/fence.js)
+      hammer: {
+        area: { x: 6, y: 84, w: 28, h: 28 },
+        stand: { x: 38, y: 108 },
+        prop: { x: 12, y: 91, w: 14, h: 8, draw: ctx => hammer(ctx, 1, 1) },
+        need: () => hasFlag('fenceAsked'),
+        flag: 'hammer',
+        found: 'hammerFound',
+        when: () => today() <= THURSDAY && !hasFlag('fenceFixed'),
       },
       knife: {
         area: { x: 66, y: 13, w: 24, h: 10 }, // tap the knife hanging on the wall over the workbench…

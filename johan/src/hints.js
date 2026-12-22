@@ -160,11 +160,33 @@ const LINES = {
     none: { af: 'Die trekker se sleutels! Op die boekrak, nogal.', en: 'The tractor keys! On the bookshelf, of all places.' },
     explicit: { af: 'Die trekker se sleutels! Nou kan ek gaan ploeg: tik op die trekker.', en: 'The tractor keys! Now I can go ploughing: tap the tractor.' },
   },
+  // Wednesday: Derik's R15, and an empty wallet (src/chores.js)
+  eggMoney: {
+    none: null,
+    subtle: { af: 'My henne lê darem lekker deesdae…', en: 'My hens are laying nicely these days, at least…' },
+    explicit: { af: 'Eiers! Ek kan ’n dosyn onder die henne in die hoenderhok uithaal en op die dorp gaan verkoop.', en: 'Eggs! I can take a dozen from under the hens in the hen house and go and sell them in town.' },
+  },
+  // a dozen from the nest boxes (src/views/coop.js)
+  eggsFound: {
+    none: { af: '’n Dosyn vars eiers!', en: 'A dozen fresh eggs!' },
+    subtle: { af: '’n Dosyn vars eiers! Op die dorp is daar sekerlik iemand wat bak…', en: "A dozen fresh eggs! There's bound to be someone in town who bakes…" },
+    explicit: { af: '’n Dosyn vars eiers! Die buurvrou net bo die fontein op die dorp bak altyd: sy sal hulle koop.', en: "A dozen fresh eggs! The neighbour just up from the fountain in town is always baking: she'll buy them." },
+  },
   // Thursday: Derik's asked for meat for the braai (src/derik.js)
   needMeat: {
     none: null,
     subtle: { af: 'Vleis vir die braai… ek het mos hoenders by die huis.', en: "Meat for the braai… I've got chickens at home." },
     explicit: { af: 'Ek kan twee hoenders uit my hoenderhok op die plaas gaan haal.', en: 'I can fetch two chickens from my hen house on the farm.' },
+  },
+  // Thursday: Pieter's fence, and his broken hammer (src/fence.js)
+  fenceHammer: {
+    none: null,
+    subtle: { af: '’n Hamer… ek het mos gereedskap by die huis.', en: "A hammer… I've got tools at home." },
+    explicit: { af: 'My hamer lê in die gereedskapskuur.', en: 'My hammer is in the tool shed.' },
+  },
+  hammerFound: {
+    none: { af: '’n Hamer.', en: 'A hammer.' },
+    explicit: { af: '’n Hamer! Nou terug na Pieter se heining by die kruispad.', en: "A hammer! Now back to Bob's fence at the crossroads." },
   },
   // in the hen house, without a knife (src/views/coop.js)
   coopNoKnife: {
@@ -229,6 +251,12 @@ const LINES = {
     subtle: { af: 'Ek het klaar daai boek gelees. Môre gaan soek ek die fontein se water.', en: "I've already read that book. Tomorrow I'll go and look for the fountain's water." },
     explicit: { af: 'Môre soek ek die fontein se water met ’n gevurkte wilgerstok!', en: "Tomorrow I'll find the fountain's water with a forked willow stick!" },
   },
+  // Friday, tired, his plan made, but his tools for tomorrow still in the shed
+  packTools: {
+    none: { af: 'Ek is moeg… maar ek wou eers my gereedskap vir môre regkry.', en: "I'm tired… but I wanted to get my tools ready for tomorrow first." },
+    subtle: { af: 'Ek is moeg… maar ek wou eers my gereedskap vir môre regkry. Iets om mee te saag, en iets om mee te grawe.', en: "I'm tired… but I wanted to get my tools ready for tomorrow first. Something to saw with, and something to dig with." },
+    explicit: { af: 'Ek is moeg… maar eers kry ek my gereedskap vir môre reg: die saag en Oupa se graaf, in die gereedskapskuur.', en: "I'm tired… but first I'll get my tools ready for tomorrow: the saw and Oupa's spade, in the tool shed." },
+  },
   // the saw from the tool shed (for the willow at the river: src/willow.js)
   sawFound: {
     none: { af: '’n Saag.', en: 'A saw.' },
@@ -253,20 +281,22 @@ const LINES = {
     explicit: { af: 'Die punt trek na onder! Die water kom van bo af, teen die pad op. Kom ek volg dit.', en: "The tip pulls down! The water comes from up there, up the path. Let's follow it." },
   },
   foundLeak: {
-    none: { af: 'Die water loop hier onder die gras weg… dis hoekom die fontein droog is.', en: "The water's leaking away under the grass here… that's why the fountain's dry." },
-    explicit: { af: 'Die pyp onder die gras moet hier gebreek wees: die water loop hier weg in plaas van na die fontein toe. Dis die probleem!', en: "The pipe under the grass must be broken here: the water's running away here instead of down to the fountain. That's the problem!" },
+    none: { af: 'Hier is die fontein se water! Dit syfer hier onder die gras weg…', en: "Here's the fountain's water! It's seeping away here under the grass…" },
+    explicit: { af: 'Hier kom die fontein se water uit die grond! Maar iets keer dit, en nou syfer dit onder die gras weg. Ek moet hier grawe.', en: "This is where the fountain's water comes out of the ground! But something's holding it back, and now it seeps away under the grass. I have to dig here." },
   },
-  // the spade from the tool shed (for the leak in town: src/fountainFix.js)
+  // his oupa's spade from the tool shed (for the spring in town: src/fountainFix.js)
   shovelFound: {
-    none: { af: '’n Graaf.', en: 'A spade.' },
-    subtle: { af: '’n Graaf… goed om mee te grawe.', en: 'A spade… good for digging.' },
-    explicit: { af: '’n Graaf! Nou kan ek by die nat kol in die dorp grawe en die pyp regmaak.', en: 'A spade! Now I can dig at the wet patch in town and fix the pipe.' },
+    none: { af: 'Oupa se ou graaf.', en: "Oupa's old spade." },
+    subtle: { af: 'Oupa se ou graaf. Wie weet hoeveel gate het hy daarmee gegrawe…', en: "Oupa's old spade. Who knows how many holes he dug with it…" },
+    explicit: () => (hasFlag('foundLeak')
+      ? { af: 'Oupa se ou graaf! Nou kan ek by die nat kol in die dorp gaan grawe.', en: "Oupa's old spade! Now I can go and dig at the wet patch in town." }
+      : { af: 'Oupa se ou graaf! As ek môre die fontein se water kry, kan ek daar grawe.', en: "Oupa's old spade! If I find the fountain's water tomorrow, I can dig there." }),
   },
   // at the wet patch without it
   leakNoShovel: {
-    none: { af: 'Papnat. Die pyp moet hier onder lê.', en: 'Soaking wet. The pipe must be under here.' },
-    subtle: { af: 'Die pyp lê hier onder… as ek net iets gehad het om mee te grawe.', en: 'The pipe is down there… if only I had something to dig with.' },
-    explicit: { af: 'Ek moet hier grawe om by die pyp te kom: daar staan ’n graaf in my gereedskapskuur.', en: "I need to dig here to get at the pipe: there's a spade in my tool shed." },
+    none: { af: 'Papnat. Iets keer die water hier onder.', en: "Soaking wet. Something's holding the water back down there." },
+    subtle: { af: 'Iets keer die water hier onder… as ek net iets gehad het om mee te grawe.', en: "Something's holding the water back down there… if only I had something to dig with." },
+    explicit: { af: 'Ek moet hier grawe om te sien wat die water keer: Oupa se ou graaf staan in my gereedskapskuur.', en: "I need to dig here to see what's holding the water back: Oupa's old spade is in my tool shed." },
   },
   // the bottom well's dry (Wednesday: src/views/well.js)
   wellDry: {

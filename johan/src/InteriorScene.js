@@ -17,14 +17,14 @@ import { think } from './bubble.js';
 import { line } from './hints.js';
 import { knock, hideBob, bobWaiting, bobInChest, sarahVisits, sarahWaiting, openChest } from './sarah.js';
 import { setUpCafe, atCounter, atTable, atWindow } from './cafe.js';
-import { setUpDerikHouse, atDerikTable, atDerikBooks } from './derikHouse.js';
+import { setUpDerikHouse, atDerikTable, atDerikBooks, toolsLeft } from './derikHouse.js';
 import { setUpTailor, atFaan, atCubicle, atSuits } from './tailor.js';
 import { setUpRestaurant, atLize, atOurTable } from './restaurant.js';
 import { setUpSteffiHouse, atPortrait, atSofa, lookAround, stayForWine } from './steffiHouse.js';
 import { followMe } from './follower.js';
 import { setUpMarinelHouse, lookAtMarinels } from './sunday.js';
 import { setUpChurch, atAltar, atGlass, atPulpit, atPews, atVotives } from './churchInside.js';
-import { isRaining } from './weather.js';
+import { isRaining, FRIDAY } from './weather.js';
 import { bike, pedal, SPEED as BIKE_SPEED, BODY as BIKE_BODY } from './bike.js';
 
 const FADE_MS = 250;
@@ -321,6 +321,8 @@ export default class InteriorScene extends Phaser.Scene {
   tryToSleep() {
     if (this.mustHideBob()) this.think(line('notNow'));
     else if (choresLeft()) this.think(notYet()); // the day's farm work first (src/chores.js)
+    else if (toolsLeft()) this.think(line('packTools')); // (Friday: src/derikHouse.js)
+    else if (today() === SUNDAY && hasFlag('graveDone') && !hasFlag('sundayDone')) this.think({ af: 'Nog nie… Ek hoor musiek van die dorp se kant af!', en: 'Not yet… I can hear music from over in town!' });
     else if (hasFlag('tired') && today() === SUNDAY && !hasFlag('tuxBack')) this.think({ af: 'Ek is moeg… maar ek voel ek het iets vergeet.', en: "I'm tired… but I feel I've forgotten something." });
     else if (hasFlag('tired')) this.sleep();
     else if (hasFlag('wired')) this.think(line('wideAwake'));
@@ -358,7 +360,13 @@ export default class InteriorScene extends Phaser.Scene {
     }
     setFlag('saw');
     this.sawGap();
-    this.think(line('sawFound'));
+    this.think(line('sawFound')).then(() => this.toolsReady());
+  }
+
+  // Friday evening, the saw and the spade both out: ready for tomorrow.
+  toolsReady() {
+    if (!this.sys.isActive() || today() !== FRIDAY || toolsLeft() || !hasFlag('dowsePlan')) return;
+    this.think({ af: 'So, my gereedskap is reg vir môre. Nou kan ek gaan slaap.', en: "There, my tools are ready for tomorrow. Now I can go to bed." });
   }
 
   // The tool rack with the saw gone: just its peg.
@@ -383,7 +391,7 @@ export default class InteriorScene extends Phaser.Scene {
     this.props[id].destroy();
     delete this.props[id];
     setFlag(s.flag);
-    this.think(line(s.found));
+    this.think(line(s.found)).then(() => { if (id === 'shovel') this.toolsReady(); });
   }
 
   // Take the recipe book off the shelf, turn around and read until the next
