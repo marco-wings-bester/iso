@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,5 +41,13 @@ jobs:
         with:
           path: dist
 
+      # (now and then GitHub doesn't see what was uploaded a moment ago, "Found
+      # 0 artifact(s)": then once more, half a minute later)
       - uses: actions/deploy-pages@v4
         id: deployment
+        continue-on-error: true
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - uses: actions/deploy-pages@v4
+        id: again
+        if: steps.deployment.outcome == 'failure'
