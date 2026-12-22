@@ -3,6 +3,7 @@ import { today } from './days.js';
 import { hasFlag } from './state.js';
 import { ART_PX } from './constants.js';
 import { grid, rect, outline, blit } from './pixelArt.js';
+import { think } from './bubble.js';
 
 // Friday it rains, gently, all day, everywhere out of doors (the farm, the
 // crossroads, the beach…): the light greyer, rain slanting down across the
@@ -96,4 +97,18 @@ export function umbrella(scene) {
   follow();
   scene.events.on('update', follow);
   scene.events.once('shutdown', () => scene.events.off('update', follow));
+}
+
+// Friday, once he's read Derik's book and said goodnight ('dowsePlan', and
+// he's tired: src/derikHouse.js), wherever he walks to out in the rain he
+// says he's getting sleepy: a little nudge home to bed. Once each place he
+// comes to (not again for the same place, turning the phone, say).
+let sleepyAt = null;
+export function sleepyInRain(scene) {
+  if (!isRaining() || !hasFlag('dowsePlan') || !hasFlag('tired')) return;
+  if (sleepyAt === scene.scene.key) return;
+  sleepyAt = scene.scene.key;
+  scene.time.delayedCall(900, () => {
+    if (scene.sys.isActive() && !scene.busy) think(scene, scene.player.sprite, { af: 'Ek raak nou nogals moeg… Sjoe, die reën is nou lekker weer om in die bed te lê.', en: "I'm getting rather tired now… Goodness, this rain is just the weather for lying in bed." });
+  });
 }

@@ -1,5 +1,6 @@
 import { getSetting } from './settings.js';
 import { hasFlag } from './state.js';
+import { today, TUESDAY } from './days.js';
 import { t } from './i18n.js';
 
 // What Farmer Jones (Boer Johan) thinks when he can't do something yet (or
@@ -48,19 +49,19 @@ const LINES = {
         en: 'I need an apple. Get the apple picker from the tool shed, then pick one from an apple tree.',
       }),
   },
-  // bed when he isn't tired: before the pie, or (after it) without a good
-  // long bike ride
+  // bed when he isn't tired: before the pie, or (after it, on Tuesday)
+  // without a good long bike ride; other days, there's more to do first
   bedEarly: {
     none: { af: 'Ek is nog nie vaak nie.', en: "I'm not sleepy yet." },
     subtle: () => {
-      if (hasFlag('ate') && !hasFlag('coffee')) return { af: 'Ek is nog nie vaak nie. Daar is nog baie om vandag te doen.', en: "I'm not sleepy yet. There's still lots to do today." };
+      if (hasFlag('ate') && (!hasFlag('coffee') || today() !== TUESDAY)) return { af: 'Ek is nog nie vaak nie. Daar is nog baie om vandag te doen.', en: "I'm not sleepy yet. There's still lots to do today." };
       if (hasFlag('ate')) return { af: 'Ek is nog nie vaak nie. Ek sal my eers bietjie moeg moet maak.', en: "I'm not sleepy yet. I'll have to tire myself out first." };
       if (!hasFlag('read')) return { af: 'Ek is nog nie vaak nie. Miskien lees ek ’n boek.', en: "I'm not sleepy yet. Maybe I'll read a book." };
       if (!hasFlag('baked')) return { af: 'Ek is nog nie vaak nie. Ek is lus om iets te bak.', en: "I'm not sleepy yet. I fancy baking something." };
       return { af: 'Ek is nog nie vaak nie. Daai tert ruik lekker…', en: "I'm not sleepy yet. That pie smells good…" };
     },
     explicit: () => {
-      if (hasFlag('ate') && !hasFlag('coffee')) return { af: 'Nog nie vaak nie. Daar is nog baie om vandag te doen.', en: "Not sleepy yet. There's still lots to do today." };
+      if (hasFlag('ate') && (!hasFlag('coffee') || today() !== TUESDAY)) return { af: 'Nog nie vaak nie. Daar is nog baie om vandag te doen.', en: "Not sleepy yet. There's still lots to do today." };
       if (hasFlag('ate')) return { af: 'Nog nie vaak nie. ’n Lang fietsrit sal my moeg maak: my fiets is in die skuur.', en: 'Not sleepy yet. A long bike ride will tire me out: my bike is in the barn.' };
       if (!hasFlag('read')) return { af: 'Nog nie vaak nie. Lees eers die resepteboek op die boekrak.', en: 'Not sleepy yet. First, read the recipe book on the bookshelf.' };
       if (!hasFlag('apple')) return { af: 'Nog nie vaak nie. Eers het ek ’n appel vir die tert nodig.', en: 'Not sleepy yet. First I need an apple for the pie.' };
@@ -183,8 +184,8 @@ const LINES = {
   // Derik has no salt for the chicken either
   needSalt: {
     none: null,
-    subtle: { af: 'Sout… daar is seker sout in my kombuis.', en: "Salt… there's bound to be salt in my kitchen." },
-    explicit: { af: 'Ek gaan kyk in my kombuis by die huis vir sout.', en: "I'll look in my kitchen at home for salt." },
+    subtle: { af: 'Sout… daar is seker sout in my kombuiskas.', en: "Salt… there's bound to be salt in my kitchen cupboard." },
+    explicit: { af: 'Ek gaan kyk in die kombuiskas by die huis vir sout.', en: "I'll look in the kitchen cupboard at home for salt." },
   },
   // home, and the salt pot's empty
   noSalt: {

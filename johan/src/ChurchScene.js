@@ -1,4 +1,5 @@
 import MapScene from './MapScene.js';
+import { atGraveTogether } from './sunday.js';
 import { churchGrid } from './WalkGrid.js';
 import { asset } from './asset.js';
 import { park } from './bike.js';
@@ -73,6 +74,7 @@ export default class ChurchScene extends MapScene {
       this.events.once('resume', () => {
         this.leaving = false;
         cam.fadeIn(300);
+        this.time.delayedCall(400, () => atGraveTogether(this)); // Sunday, with Steffi (src/sunday.js)
       });
       this.scene.launch('View', { view: 'grave', from: 'Church' });
       this.scene.bringToTop('View'); // (over this place, faded out)

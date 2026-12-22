@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { FRAME_W, FRAME_H, ART_PX } from './constants.js';
 import { OUTLINE, grid, outline, blit } from './pixelArt.js';
 import { hasFlag } from './state.js';
+import { today, SATURDAY } from './days.js';
 
 // Farmer sprite, drawn as pixel art to match the map: dark outline, three-tone
 // shading lit from the top-left, warm palette sampled from the map.
@@ -614,7 +615,8 @@ const TUX_UPPER = {
 };
 const TUX = { palette: TUX_PALETTE, upper: TUX_UPPER };
 // What he's wearing now, and what his sheets were last drawn in.
-const farmer = () => (hasFlag('tuxedo') ? TUX : FARMER);
+// (the tuxedo's for Saturday's date: Sunday he's back in his farm clothes)
+const farmer = () => (hasFlag('tuxedo') && today() === SATURDAY ? TUX : FARMER);
 let worn = null;
 
 const TORSO = {

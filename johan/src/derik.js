@@ -98,7 +98,7 @@ export async function braaiWithDerik(scene, derik) {
     );
     await converse(scene, cast, steps);
   });
-  const hint = hasFlag('needSalt') && !hasFlag('salt') ? line('needSalt')
+  const hint = hasFlag('needSalt') && !hasFlag('salt') ? line(hasFlag('noSaltHome') ? 'noSalt' : 'needSalt')
     : hasFlag('needMeat') && !hasFlag('chickens') ? line('needMeat') : null;
   if (hint) think(scene, scene.player.sprite, hint);
 }

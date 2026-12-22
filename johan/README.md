@@ -54,18 +54,19 @@ the coffee he'd love to, but he's got other things to do today): from
 then on he rides it everywhere he'd walk, only faster: the farm, the
 crossroads, the beach, and indoors too (`src/bike.js`; the sprite is drawn in
 `src/CharacterSprite.js`). The barn is the only place it's put away: ride in
-there and he leaves it on its stand. A good long ride tires him out, and
-then he can sleep.
+there and he leaves it on its stand. On Tuesday a good long ride tires him
+out, and then he can sleep; other days he can ride it, but it doesn't tire
+him enough to sleep.
 
 **Days.** The game is a week long: the story starts on a **Monday**, each
 night is a new day, and after Sunday night the week, and the game, is done
 (under the stars, "the week is done!", then a new week). Each night is a new day
 (`src/days.js`; the day is always shown at the top of the screen, and in the menu). Farmer Jones only goes to
-sleep when he's tired: after eating the pie, or after a good long bike ride
-(coffee wakes him up again). Then the room goes dark, and the night passes
+sleep when he's tired: after eating the pie, after Tuesday's good long bike
+ride (coffee wakes him up again), or once the day's story is done. Then the room goes dark, and the night passes
 over the farm as a pixel-art animation (`src/night.js`): the sun setting in
 gold and pink, dusk, stars and the moon going down behind the hills (a
-shooting star, the farmhouse's windows lit), first light and the sun coming
+shooting star, the farmhouse dark: he's asleep), first light and the sun coming
 up; the day at the top changes with the dawn. He's up in the early light,
 thinking of what the day holds (`src/morning.js`). So: Monday he bakes and eats the pie and sleeps; Tuesday Bob comes by,
 and so on. Derik's braai is the evening of the day after tomorrow from when
@@ -78,7 +79,7 @@ meat: would Johan bring some? Back on the farm, tapping the hen house looks
 inside it (`src/views/coop.js`): hens on their nests and in the straw. To
 take two for the braai Johan needs a knife; it's on the workbench in the tool
 shed (from then on). With two chickens, back to Derik's: on a grill over the
-fire. Only, he hasn't any salt either. Johan's salt pot at home is empty;
+fire. Only, he hasn't any salt either. In the kitchen cupboard at home Johan finds his salt pot empty;
 Marinel at the cafe lends him hers, after a chat; back at Derik's, the
 chicken's salted. A little later it's done: they sit on the log behind the
 fire and eat, night falling as they talk, till Johan's off home to bed.
@@ -92,6 +93,15 @@ are at the kitchen table over coffee (`src/derikHouse.js`). They ask him to
 join them, and talk about the fountain on the town square, which has
 stopped working (it's dry: `scripts/dry-fountain.py`); could Johan have a
 look at it?
+
+**Sunday**, the last day (`src/sunday.js`): Johan takes Marinel's salt pot
+back to the cafe, and she asks him and Steffi round for tea that afternoon
+at her house, the little light blue one beside Steffi's at the beach. He
+fetches Steffi from her door (she walks with him from then on), they have
+tea and milk tart at Marinel's (`ROOMS.marinel`), and Steffi comes along to
+his oupa's grave in the churchyard. There they say goodbye, she walks home,
+and only then is Johan tired: to bed, and the week is done. (His tuxedo was
+for Saturday: on Sunday he's in his farm clothes again.)
 
 **Wednesday** there's farm work before bed (`src/chores.js`; the morning
 screen and the menu list it, ticked off as it's done). Plough the land: in

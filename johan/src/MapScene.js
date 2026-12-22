@@ -8,7 +8,7 @@ import { think } from './bubble.js';
 import { isEvening, dusk } from './evening.js';
 import { followMe } from './follower.js';
 import { today, THURSDAY } from './days.js';
-import { isRaining, rain, umbrella } from './weather.js';
+import { isRaining, rain, umbrella, sleepyInRain } from './weather.js';
 
 // A place drawn as one picture (the crossroads, the beach). The
 // picture covers the screen like the farm's map, centred, and he walks where
@@ -100,6 +100,7 @@ export default class MapScene extends Phaser.Scene {
     document.body.classList.remove('choosing');
     const walkIn = !at && from && road(from, 140 * scale);
     if (walkIn) this.player.walkTo(walkIn.x, walkIn.y);
+    sleepyInRain(this); // Friday, after Derik's book: time for bed
 
     this.input.keyboard.on('keydown', (e) => {
       if ((e.key === ' ' || e.key === 'Enter') && this.thought && !this.choice) this.thought.destroy();

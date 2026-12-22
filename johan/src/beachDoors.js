@@ -5,12 +5,14 @@ import { think } from './bubble.js';
 import { park } from './bike.js';
 import { voice, jones, nobody, inHouse, wait } from './doors.js';
 import { steffiDressed, hearts } from './steffi.js';
+import { steffiOnSunday, atMarinels } from './sunday.js';
 
 // The houses along the road at the beach (BeachScene), to knock at
 // (src/doors.js). The pink one is Steffi's: once Johan has his tuxedo for
 // their date (src/tailor.js) she's home from the river, and asks him in for
-// a glass of wine first (ROOMS.steffi, src/steffiHouse.js). At the others,
-// nobody wants visitors just now, or nobody's home.
+// a glass of wine first (ROOMS.steffi, src/steffiHouse.js). On Sunday she
+// comes along to tea at Marinel's, in the light blue one beside hers
+// (src/sunday.js). At the others, nobody wants visitors just now.
 
 const STEFFI = { name: { af: 'Steffi', en: 'Steffi' }, color: '#c04a7a' };
 
@@ -22,11 +24,11 @@ export const HOUSES = [
     answer: atSteffis,
     ownDoor: () => hasFlag('walkHome') && !hasFlag('dateDone'), // (walking her home: no knocking)
   },
-  // the little light blue one beside it
+  // the little light blue one beside it: Marinel's (on Sunday, tea: src/sunday.js)
   {
     id: 'blue1', area: { x: 480, y: 920, w: 220, h: 280 },
     via: [{ x: 700, y: 1212 }], door: { x: 636, y: 1192 }, stand: { x: 640, y: 1206 },
-    answer: nobody,
+    answer: atMarinels,
   },
   // the blue one below: a baby just gone to sleep
   {
@@ -53,6 +55,8 @@ export const beachHouseAt = (x, y) => inHouse(HOUSES, x, y);
 // walking her home after dinner, they say goodnight at her door; on the date she's with him already;
 // after it, she calls goodnight through the door.
 async function atSteffis(scene, house) {
+  const sunday = await steffiOnSunday(scene, house); // (src/sunday.js)
+  if (sunday !== undefined) return sunday;
   const { door, rect } = house;
   const who = scene.player.sprite;
   if (hasFlag('dateDone')) {

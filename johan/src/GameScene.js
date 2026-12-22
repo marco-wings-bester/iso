@@ -17,7 +17,7 @@ import { asset } from './asset.js';
 import { UI } from './screen.js';
 import { isEvening, dusk } from './evening.js';
 import { followMe } from './follower.js';
-import { isRaining, rain, umbrella } from './weather.js';
+import { isRaining, rain, umbrella, sleepyInRain } from './weather.js';
 
 const SPAWN = { x: 387, y: 1265 }; // farm gate, image px
 // the pail beside the red-roofed well: where the water shows once he's filled
@@ -76,6 +76,7 @@ export default class GameScene extends Phaser.Scene {
         setFlag('rainOut');
         this.time.delayedCall(600, () => think(this, this.player.sprite, { af: 'Brrr, nat weer! Gelukkig het ek my sambreel.', en: 'Brrr, wet weather! Good thing I have my umbrella.' }));
       }
+      if (data.from === 'road') sleepyInRain(this); // home, after Derik's book: bed's waiting
     }
     this.pail = null;
     this.fillPail();

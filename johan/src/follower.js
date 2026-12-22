@@ -1,9 +1,11 @@
 import { FRAME_H, FEET_Y } from './constants.js';
 import { hasFlag } from './state.js';
-import { steffiDressed } from './steffi.js';
+import { steffiDressed, steffiCasual } from './steffi.js';
 
 // Steffi on their date: from her front door ('withSteffi', src/steffiHouse.js)
-// till dinner's done ('dateDone', src/restaurant.js) she walks with Johan
+// till dinner's done ('dateDone', src/restaurant.js); and on Sunday, from her
+// door to tea at Marinel's and on to his oupa's grave ('teaSteffi' till
+// 'sundayDone', src/sunday.js), in her everyday clothes; she walks with Johan
 // wherever he goes, a step or two behind him, along the way he went. In every
 // place (the maps, the farm, inside): `scene.follower`, or null.
 
@@ -11,11 +13,13 @@ const GAP = 15; // how far behind him she keeps (his own sprite px)
 
 export function followMe(scene) {
   scene.follower = null;
-  if (!hasFlag('withSteffi') || hasFlag('dateDone')) return null;
+  const date = hasFlag('withSteffi') && !hasFlag('dateDone');
+  const sunday = hasFlag('teaSteffi') && !hasFlag('sundayDone');
+  if (!date && !sunday) return null;
   const { player } = scene;
   const ps = player.sprite;
   const inside = scene.scene.key === 'Interior';
-  const key = steffiDressed(scene, inside);
+  const key = date ? steffiDressed(scene, inside) : steffiCasual(scene, inside);
   const k = ps.scaleX;
   const u = k * (inside ? 1 : 2); // (sprite px → this place's px)
   const sprite = scene.add.sprite(ps.x + 8 * u, ps.y + 2 * u, key).setOrigin(0.5, FEET_Y / FRAME_H).setScale(k).setDepth(ps.y);

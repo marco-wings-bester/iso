@@ -4,7 +4,8 @@ import { t } from './i18n.js';
 // farm (its own map, the sky taken out of it, so the hills and the windmill
 // stand against ours) under a sky that runs from golden light through
 // sunset, dusk and a starry night (the moon going down behind the hills, a
-// shooting star, fireflies over the farm, the farmhouse's windows lit) to
+// shooting star, fireflies over the farm; the farmhouse dark, Johan's
+// asleep) to
 // dawn and the sun coming up again. Drawn small and scaled up crisp, the
 // sky dithered like the rest of the game. A tap or key hurries it along.
 //
@@ -106,14 +107,12 @@ function start(map, { onDawn, end = 1 }) {
   lit.height = farmH;
   const lctx = lit.getContext('2d');
   const horizon = top + Math.round(100 * scale); // the hilltops
-  const at = (x, y) => [Math.round(x * scale), top + Math.round(y * scale)]; // map px → screen
 
   const R = rng(7);
   const stars = Array.from({ length: Math.round(W * horizon / 160) }, () => ({
     x: Math.floor(R() * W), y: Math.floor(R() * (horizon - 4)), b: 0.35 + R() * 0.65, big: R() < 0.12, p: R() * 6.3, s: 1 + R() * 3,
   }));
   const flies = Array.from({ length: 9 }, () => ({ x: R() * W, y: horizon + 30 + R() * (H - horizon - 40), p: R() * 6.3 }));
-  const windows = [[232, 270], [244, 270], [289, 262], [262, 318]].map(([x, y]) => at(x, y)); // the farmhouse, its door's lamp
   const sky = ctx.createImageData(W, horizon + 40);
 
   let t0 = performance.now();
@@ -249,14 +248,8 @@ function start(map, { onDawn, end = 1 }) {
     lctx.drawImage(farm, 0, 0);
     ctx.drawImage(lit, 0, top);
 
-    // lamplight in the farmhouse and fireflies over the farm, at night
+    // fireflies over the farm, at night
     if (night > 0.05) {
-      windows.forEach(([x, y]) => {
-        ctx.fillStyle = `rgba(255, 190, 90, ${0.25 * night})`;
-        ctx.fillRect(x - 2, y - 2, 5, 5);
-        ctx.fillStyle = `rgba(255, 214, 120, ${night})`;
-        ctx.fillRect(x, y, 2, 2);
-      });
       flies.forEach((f) => {
         const a = night * Math.max(0, Math.sin(time * 1.7 + f.p));
         if (a < 0.1) return;
