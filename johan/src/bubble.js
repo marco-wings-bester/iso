@@ -75,6 +75,7 @@ function bubble(scene, who, text, { name, color = '#447a34', speech = false, bel
   return new Promise((resolve) => {
     let gone = false;
     const handle = {
+      text, name, // (what's said, and by whom: for the playthrough, test/)
       destroy() {
         if (gone) return;
         gone = true;

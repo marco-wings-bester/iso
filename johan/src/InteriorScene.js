@@ -7,7 +7,7 @@ import { ROOMS, WALL, pieTexture } from './interiors.js';
 import { INTERIOR_SPEED } from './constants.js';
 import { UI } from './screen.js';
 import { hasFlag, setFlag, clearFlag } from './state.js';
-import { nextDay, today, SATURDAY, SUNDAY } from './days.js';
+import { nextDay, today, inTuxedo, SUNDAY } from './days.js';
 import { wakeThought } from './morning.js';
 import { night, lastNight } from './night.js';
 import { choresLeft, notYet } from './chores.js';
@@ -451,7 +451,7 @@ export default class InteriorScene extends Phaser.Scene {
       this.time.delayedCall(250, () => {
         player.texture = createBoxers(this);
         player.face('up');
-        const tux = hasFlag('tuxedo') && today() === SATURDAY;
+        const tux = inTuxedo();
         this.folded?.destroy();
         this.folded = this.roomImage(tux ? 'folded-tux' : 'folded-farm', tux ? folded.tux : folded.farm).setDepth(0.42);
       });

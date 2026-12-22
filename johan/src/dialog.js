@@ -92,6 +92,8 @@ export function choose(scene, options) {
     };
     scene.input.keyboard.on('keydown', onKey);
     scene.choice = {
+      // (what there is to pick, and where: for the playthrough, test/)
+      options: boxes.map((b, i) => ({ text: t(options[i]), x: b.x + b.w / 2, y: b.y + b.h / 2 })),
       tap(px, py) {
         const i = boxes.findIndex(b => Phaser.Geom.Rectangle.Contains(new Phaser.Geom.Rectangle(b.x, b.y - 1.5 * u, b.w, b.h + 3 * u), px, py));
         if (i >= 0) pick(i);

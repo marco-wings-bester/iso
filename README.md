@@ -15,6 +15,7 @@ npm install
 npm run dev:johan      # or: npm run dev
 npm run dev:pietman
 npm run build          # both: dist/johan/, dist/pietman/, and site/ at the top
+npm test               # builds, then plays Boer Johan's whole week by itself (johan/test/)
 ```
 
 Nothing in one folder is used by the other: each has its own copies of the

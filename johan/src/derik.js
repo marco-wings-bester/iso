@@ -1,5 +1,5 @@
 import { hasFlag, setFlag, setValue } from './state.js';
-import { today, daysToBraai } from './days.js';
+import { today, daysToBraai, inTuxedo } from './days.js';
 import { converse } from './dialog.js';
 import { think } from './bubble.js';
 import { line } from './hints.js';
@@ -162,7 +162,7 @@ export async function talkToDerik(scene, derik) {
     if (hasFlag('braaiDone') || (hasFlag('loan') && daysToBraai() < 0)) {
       await converse(scene, cast, [
         ['jones', { af: 'Middag, Derik! Al iets gevang?', en: 'Afternoon, Derek! Caught anything yet?' }],
-        ['derik', hasFlag('tuxedo')
+        ['derik', inTuxedo()
           ? { af: 'Ek het maar min geluk gehad vandag. Maar hey, soos jy aangetrek is, neem ek aan jy het baie geluk!', en: "I've had little luck today. But hey, the way you're dressed, I take it you've got lots of luck!" }
           : { af: 'Ek het maar min geluk gehad vandag. Die visse byt nie lekker nie.', en: "I've had little luck today. The fish aren't biting." }],
       ]);

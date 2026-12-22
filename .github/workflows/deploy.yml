@@ -31,6 +31,12 @@ jobs:
 
       - run: npm run build
 
+      # Boer Johan's week, played from Monday to Sunday: nothing is published
+      # if he gets stuck somewhere (johan/test/playthrough.mjs)
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: node johan/test/playthrough.mjs
+        timeout-minutes: 15
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

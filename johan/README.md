@@ -192,6 +192,23 @@ npm run dev:johan   # http://localhost:3000/iso/johan/
 npm run build       # both games: this one into dist/johan/, Boer Pietman into dist/pietman/
 ```
 
+## The automatic playthrough
+
+`npm test` builds the game and plays the whole week by itself, Monday to
+Sunday, tapping what a player would tap (`test/week.js`: each day's steps;
+`test/player.js`: how it taps, reads and waits; `test/clock.js`: its own time,
+so a week takes under half a minute). It plays twice: right through, and with
+each day begun from the day select. It fails, saying where, if Johan gets
+stuck, if the game breaks, or if someone says something that makes no sense
+that day. It runs before every publish (`.github/workflows/deploy.yml`), and
+nothing is published if it fails. When the story changes, change
+`test/week.js` with it.
+
+```
+node johan/test/playthrough.mjs --dev --only 3 --lines   # Thursday only, with all that's said
+node johan/test/playthrough.mjs --dev --pictures shots   # …and pictures (of where it got stuck, too)
+```
+
 ## Walkable area
 
 The character can only walk on the dirt path. It's baked from the map into
