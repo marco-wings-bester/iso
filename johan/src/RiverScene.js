@@ -5,6 +5,8 @@ import { flowRiver, flowSluice } from './riverFlow.js';
 import { placeSteffi, isSteffi, talkToSteffi } from './steffi.js';
 import { placeWillow, isWillow, atWillow } from './willow.js';
 import { hasFlag } from './state.js';
+import { today, SATURDAY } from './days.js';
+import { think } from './bubble.js';
 
 // The river (assets/river.jpg), down the path off the bottom left of the
 // crossroads: a gold diggers' camp in the woods, a tent and crates, pans
@@ -39,6 +41,13 @@ export default class RiverScene extends MapScene {
     this.steffi = hasFlag('tuxedo') ? null : placeSteffi(this);
     this.willow = placeWillow(this); // (src/willow.js)
     if (!at) this.game.events.emit('location', { name: HERE });
+    // Saturday in his tuxedo, before he's called for her at her house: she's
+    // not here, and he wonders where she's got to
+    if (!at && today() === SATURDAY && hasFlag('tuxedo') && !hasFlag('hadWine')) {
+      this.time.delayedCall(1000, () => {
+        if (!this.busy && !this.thought) think(this, this.player.sprite, { af: 'Steffi is nie hier nie… Ek wonder waar is sy nou?', en: "Steffi's not here… I wonder where she is now?" });
+      });
+    }
   }
 
   // Tapping Steffi: over to her for a chat; the willow: over to it.
