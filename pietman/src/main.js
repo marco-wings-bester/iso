@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import PietmanScene from './PietmanScene.js';
 import InsideScene from './InsideScene.js';
 import BakkieScene from './BakkieScene.js';
+import LavenderScene from './LavenderScene.js';
 import UIScene from './UIScene.js';
 import { setupMenu } from './menu.js';
 import { watchForUpdates } from './updates.js';
@@ -26,7 +27,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   render: { pixelArt: false, antialias: true },
-  scene: [PietmanScene, InsideScene, BakkieScene, UIScene],
+  scene: [PietmanScene, InsideScene, BakkieScene, LavenderScene, UIScene],
 });
 window.addEventListener('resize', () => {
   const [w, h] = pageSize();

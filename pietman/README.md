@@ -33,6 +33,12 @@ out by the gate. His sunglasses lie on the dashboard: tap them and he puts them 
 and keeps them on wherever he goes (`src/save.js` keeps it), until he puts
 them back.
 
+**At the lavender.** Tap any lavender bush and he goes over for a closer look:
+a painted picture (`public/assets/laventel.jpg`, `src/LavenderScene.js`) with a
+blue-headed koggelmander on the rock, which he remarks on by himself (more the
+first time he sees it). Tap the rest of it to look at it; "Terug" goes back to
+where he stood.
+
 The places are painted pictures (`public/assets/<place>.jpg`, 720 × 1280).
 Where he can walk, what he walks behind (cut out of the picture and drawn over
 him), the roads out and what he says are marked by hand on each picture in
