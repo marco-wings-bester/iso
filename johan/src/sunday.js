@@ -11,7 +11,9 @@ import { followMe } from './follower.js';
 import { park } from './bike.js';
 
 // Sunday, the last day of the week. Johan takes Marinel's salt pot back to
-// the cafe ('saltBack'; she lent it him on Thursday, src/cafe.js), and she
+// the cafe ('saltBack'; she lent it him on Thursday, src/cafe.js: he's to
+// pick it up off his table at home first, 'saltTaken', and only remembers
+// it at her door, `rememberSalt`), and she
 // asks him and Steffi round for tea this afternoon, at her house: the little
 // light blue one beside Steffi's pink one at the beach. He fetches Steffi
 // from her door ('teaSteffi'), and from then on she walks with him wherever
@@ -44,6 +46,11 @@ function lock(scene, on) {
 // (src/cafe.js: true if this was Sunday's business at the counter)
 export async function returnSalt(scene, cast) {
   if (!isSunday() || !hasFlag('salt') || hasFlag('saltBack')) return false;
+  if (!hasFlag('saltTaken')) {
+    // (he's left it at home)
+    await converse(scene, cast, [['sannie', { af: 'Môre, Johan! Lekker Sondag, nè?', en: 'Morning, Jones! Lovely Sunday, isn’t it?' }]]);
+    return true;
+  }
   await converse(scene, cast, [
     ['sannie', { af: 'Johan! Goeiemôre!', en: 'Jones! Good morning!' }],
     ['jones', { af: 'Môre, Marinel. Ek bring jou soutpotjie terug. Baie dankie!', en: "Morning, Marinel. I've brought your salt pot back. Thanks so much!" }],
@@ -57,6 +64,18 @@ export async function returnSalt(scene, cast) {
     () => setFlag('saltBack'),
   ]);
   await think(scene, scene.player.sprite, { af: 'Kom ek gaan haal vir Steffi by haar pienk huis.', en: "Let me go and fetch Steffi from her pink house." });
+  return true;
+}
+
+// Coming in at the cafe's door on Sunday: oh yes, the salt pot. (Nothing
+// more said about it, anywhere else.)
+export function rememberSalt(scene) {
+  if (!isSunday() || !hasFlag('salt') || hasFlag('saltBack')) return false;
+  scene.time.delayedCall(700, () => {
+    if (!scene.busy && !scene.thought) scene.think(hasFlag('saltTaken')
+      ? { af: 'O ja, ek moet onthou om Marinel se soutpotjie terug te gee.', en: "Oh yes, I must remember to give Marinel her salt pot back." }
+      : { af: 'O ja, ek moet onthou om Marinel se soutpotjie terug te gee… maar ek het dit nie by my nie.', en: "Oh yes, I must remember to give Marinel her salt pot back… but I haven't got it with me." });
+  });
   return true;
 }
 

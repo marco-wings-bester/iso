@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { obj, rng } from './pixelArt.js';
-import { today } from './days.js';
+import { today, THURSDAY, SUNDAY } from './days.js';
 import { hasFlag } from './state.js';
 import { WEDNESDAY } from './chores.js';
 
@@ -931,6 +931,33 @@ function wineTable(ctx, x, y) {
   obj(ctx, x + 9, y - 6, 4, 9, r => { r(1, 0, 2, 3, '#2a4a2a'); r(0, 3, 4, 6, '#3a1a2a'); r(0, 5, 4, 2, C.linen); });
 }
 
+// ── His clothes folded for the night, and what he has to take back ───────
+
+// His farm clothes, folded on the table: the blue overalls, the red shirt,
+// his straw hat on top. 12×8.
+function foldedFarm(ctx, x, y) {
+  obj(ctx, x, y + 2, 12, 6, r => {
+    r(0, 0, 12, 3, '#3a6ab8'); r(0, 0, 12, 1, '#5a8ad0'); r(0, 2, 12, 1, '#2a4a88');
+    r(0, 3, 12, 3, C.red); r(0, 3, 12, 1, C.redHi); r(0, 5, 12, 1, C.redDk);
+  });
+  obj(ctx, x + 2, y, 8, 3, r => { r(0, 1, 8, 2, C.straw); r(2, 0, 4, 2, C.strawHi); r(0, 2, 8, 1, C.strawDk); });
+}
+
+// The tuxedo, folded: the black jacket, a white shirt collar and the bow tie. 12×7.
+function foldedTux(ctx, x, y) {
+  obj(ctx, x, y, 12, 7, r => {
+    r(0, 0, 12, 7, '#2e2e38'); r(0, 0, 12, 1, '#4a4a56'); r(0, 6, 12, 1, '#1a1a20');
+    r(4, 0, 4, 3, '#f8f6f0'); r(5, 1, 2, 1, '#141418');
+  });
+}
+
+// Marinel's little salt pot (src/cafe.js): white, a blue band, a cork. 6×8.
+function saltPot(ctx, x, y) {
+  obj(ctx, x, y, 6, 8, r => {
+    r(1, 0, 4, 2, '#b08050'); r(0, 2, 6, 6, '#f8f6f0'); r(0, 4, 6, 1, '#5a8ac8'); r(4, 2, 2, 6, '#d8d4cc');
+  });
+}
+
 // ── Marinel's house at the beach (src/sunday.js) ─────────────────────────
 
 // Her tea table: a lace cloth over it, a chair either side. 30×16.
@@ -1055,6 +1082,25 @@ export const ROOMS = {
         area: { x: 110, y: 126, w: 26, h: 22 }, // tap the big chest in the corner…
         stand: { x: 100, y: 152 },              // …to open it (for Bob to hide in, when Sarah knocks)
       },
+      // Marinel's salt pot, put down on the table the night after Derik's
+      // braai; and on Sunday the tuxedo, folded there on Saturday night: both
+      // to take back (src/sunday.js, src/tailor.js)
+      saltPot: {
+        area: { x: 106, y: 84, w: 12, h: 16 },
+        stand: { x: 112, y: 118 },
+        prop: { x: 108, y: 87, w: 8, h: 10, draw: ctx => saltPot(ctx, 1, 1) },
+        flag: 'saltTaken',
+        found: 'saltTaken',
+        when: () => hasFlag('salt') && today() > THURSDAY && !hasFlag('saltBack'),
+      },
+      tux: {
+        area: { x: 82, y: 86, w: 16, h: 14 },
+        stand: { x: 90, y: 118 },
+        prop: { x: 84, y: 91, w: 14, h: 9, draw: ctx => foldedTux(ctx, 1, 1) },
+        flag: 'tuxTaken',
+        found: 'tuxTaken',
+        when: () => hasFlag('tuxedo') && today() === SUNDAY && !hasFlag('tuxBack'),
+      },
       eat: {
         area: { x: 90, y: 90, w: 20, h: 16 },  // tap the pie on the table, once baked…
         stand: { x: 86, y: 88 },               // …to sit behind the table and have half
@@ -1068,6 +1114,13 @@ export const ROOMS = {
         stand: { x: 46, y: 186 },              // …to walk beside it and get in
         overlay: { x: 6, y: 142, w: 38, h: 52, draw: ctx => sleeper(ctx, 4, 8) },
         zzz: { x: 28, y: 160 },
+        // before bed he changes into his boxers at the table, and folds his
+        // clothes on it (src/InteriorScene.js)
+        change: { x: 92, y: 118 },
+        folded: {
+          farm: { x: 84, y: 90, w: 14, h: 10, draw: ctx => foldedFarm(ctx, 1, 1) },
+          tux: { x: 84, y: 91, w: 14, h: 9, draw: ctx => foldedTux(ctx, 1, 1) },
+        },
       },
       fire: {
         area: { x: 64, y: 4, w: 40, h: 48 }, // tap the fireplace…

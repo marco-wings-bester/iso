@@ -4,7 +4,7 @@ import { hasFlag, setFlag, clearFlag } from './state.js';
 import { bike } from './bike.js';
 import { converse } from './dialog.js';
 import { createVillager } from './CharacterSprite.js';
-import { returnSalt } from './sunday.js';
+import { returnSalt, rememberSalt } from './sunday.js';
 import { obj } from './pixelArt.js';
 import { line } from './hints.js';
 
@@ -68,6 +68,7 @@ export function setUpCafe(scene) {
     look();
   });
   look();
+  if (rememberSalt(scene)) return; // Sunday: oh yes, her salt pot (src/sunday.js)
   const thought = !hasFlag('noCash')
     ? { af: 'Mmm, dit ruik na vars koffie! Ek wil vir my ’n koppie koop.', en: "Mmm, fresh coffee! I'd like to buy myself a cup." }
     : hasFlag('loan') && !hasFlag('coffee') && { af: 'Nou kan ek my koffie koop!', en: 'Now I can buy my coffee!' };

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { createCharacter, createBike } from './CharacterSprite.js';
+import { createCharacter, createBike, createBoxers } from './CharacterSprite.js';
 import Player from './Player.js';
 import WalkGrid from './WalkGrid.js';
 import { BUILDINGS, inRect } from './buildings.js';
@@ -7,7 +7,7 @@ import { ROOMS, WALL, pieTexture } from './interiors.js';
 import { INTERIOR_SPEED } from './constants.js';
 import { UI } from './screen.js';
 import { hasFlag, setFlag, clearFlag } from './state.js';
-import { nextDay, today, SUNDAY } from './days.js';
+import { nextDay, today, SATURDAY, SUNDAY } from './days.js';
 import { wakeThought } from './morning.js';
 import { night, lastNight } from './night.js';
 import { choresLeft, notYet } from './chores.js';
@@ -321,6 +321,7 @@ export default class InteriorScene extends Phaser.Scene {
   tryToSleep() {
     if (this.mustHideBob()) this.think(line('notNow'));
     else if (choresLeft()) this.think(notYet()); // the day's farm work first (src/chores.js)
+    else if (hasFlag('tired') && today() === SUNDAY && !hasFlag('tuxBack')) this.think({ af: 'Ek is moeg… maar ek voel ek het iets vergeet.', en: "I'm tired… but I feel I've forgotten something." });
     else if (hasFlag('tired')) this.sleep();
     else if (hasFlag('wired')) this.think(line('wideAwake'));
     else this.think(line('bedEarly'));
@@ -431,9 +432,42 @@ export default class InteriorScene extends Phaser.Scene {
     }));
   }
 
+  // Ready for bed: over to the table, where he quickly changes into his
+  // boxers and folds his clothes on it (on Saturday night, the tuxedo:
+  // there in the morning, to take back), then back to the bed and in.
+  sleep() {
+    const { player, room } = this;
+    const { change, folded, stand } = room.spots.sleep;
+    this.busy = true;
+    player.locked = true;
+    player.walkTo(change.x, change.y, () => {
+      player.face('up');
+      // a quick change: a little puff, and he's in his boxers
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const p = this.add.rectangle(player.x, player.y - 10, 2, 2, 0xffffff, 0.9).setDepth(player.y + 1);
+        this.tweens.add({ targets: p, x: player.x + Math.cos(a) * 10, y: player.y - 10 + Math.sin(a) * 8, alpha: 0, duration: 450, onComplete: () => p.destroy() });
+      }
+      this.time.delayedCall(250, () => {
+        player.texture = createBoxers(this);
+        player.face('up');
+        const tux = hasFlag('tuxedo') && today() === SATURDAY;
+        this.folded?.destroy();
+        this.folded = this.roomImage(tux ? 'folded-tux' : 'folded-farm', tux ? folded.tux : folded.farm).setDepth(0.42);
+      });
+      this.time.delayedCall(900, () => {
+        player.walkTo(stand.x, stand.y, () => {
+          this.busy = false;
+          player.locked = false;
+          this.intoBed();
+        });
+      });
+    });
+  }
+
   // Climb into bed: the room darkens to night and z's float up until the
   // next tap or key; then the night passes.
-  sleep() {
+  intoBed() {
     const { player } = this;
     let zzz = null;
     const timer = this.time.delayedCall(300, () => {
@@ -448,7 +482,12 @@ export default class InteriorScene extends Phaser.Scene {
       timer.remove();
       zzz?.remove();
       if (this.sleeper.visible) this.nightPasses();
-      else player.face('down'); // (changed his mind before he was in)
+      else { // (changed his mind before he was in: dressed again)
+        this.folded?.destroy();
+        this.folded = null;
+        player.texture = 'player-px';
+        player.face('down');
+      }
     });
   }
 
@@ -478,6 +517,11 @@ export default class InteriorScene extends Phaser.Scene {
     await night(map, () => nextDay());
     this.placeProps(); // (a new day: something may be lying about now)
     player.stop(); // (not off to wherever the tap that ended the night was)
+    // dressed again (on Sunday the tuxedo stays folded on the table: a prop now)
+    this.folded?.destroy();
+    this.folded = null;
+    createCharacter(this); // (drawn again: Sunday, his farm clothes, not the tuxedo)
+    player.texture = 'player-px';
     player.sprite.setVisible(true);
     this.sleeper.setVisible(false);
     this.tweens.killTweensOf(this.night);

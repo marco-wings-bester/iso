@@ -614,6 +614,44 @@ const TUX_UPPER = {
   left: [...HAIR_TOP.left, ...FARMER_UPPER.left.slice(6, 12), ...TUX_TORSO.left],
 };
 const TUX = { palette: TUX_PALETTE, upper: TUX_UPPER };
+
+// Ready for bed: no hat, bare chest, arms and legs, and white boxer shorts
+// with red spots (src/InteriorScene.js, before he gets into bed).
+const BOXERS_PALETTE = {
+  ...FARMER_PALETTE,
+  C: FARMER_PALETTE.S, c: FARMER_PALETTE.s, // (bare arms and chest)
+  O: '#f4f2ec', o: '#c8c4bc', P: '#d04c3a',
+};
+const BOXERS_TORSO = {
+  down: ['....CCCCCCCc....', '....CCCCCCCc....', '....cCCCCCCc....', '....cCCCCCCc....', '.....OPOOPo.....', '.....OOPOOo.....', '.....oOOOoo.....'],
+  up: ['....CCCCCCCc....', '....CCCCCCCc....', '....cCCCCCCc....', '....cCCCCCCc....', '.....OPOOPo.....', '.....OOPOOo.....', '.....oOOOoo.....'],
+  left: ['......CCCCc.....', '......CCCCc.....', '......CCCCc.....', '......cCCCc.....', '......OPOOo.....', '......OOPOo.....', '......oOOoo.....'],
+};
+const BOXERS = {
+  palette: BOXERS_PALETTE,
+  upper: {
+    down: [...HAIR_TOP.down, ...FARMER_UPPER.down.slice(6, 12), ...BOXERS_TORSO.down],
+    up: [...HAIR_TOP.up, ...FARMER_UPPER.up.slice(6, 12), ...BOXERS_TORSO.up],
+    left: [...HAIR_TOP.left, ...FARMER_UPPER.left.slice(6, 12), ...BOXERS_TORSO.left],
+  },
+  leg: ['SSs', 'SSs', 'SSs', 'SSs', 'SSs', 'sss'], // bare legs and feet
+};
+
+// Him in his boxers, crisp for indoors: 'boxers-px', with the direction
+// animations `boxers-px-walk-${dir}` and `boxers-px-idle-${dir}`.
+export function createBoxers(scene) {
+  const key = 'boxers-px';
+  if (scene.textures.exists(key)) return key;
+  const was = look;
+  look = BOXERS;
+  const cols = 4;
+  const tex = scene.textures.createCanvas(key, FRAME_W * cols, FRAME_H * DIRECTIONS.length);
+  directionRows(scene, key, tex.getContext(), FRAME_W, FRAME_H, 1, cols);
+  tex.refresh();
+  tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  look = was;
+  return key;
+}
 // What he's wearing now, and what his sheets were last drawn in.
 // (the tuxedo's for Saturday's date: Sunday he's back in his farm clothes)
 const farmer = () => (hasFlag('tuxedo') && today() === SATURDAY ? TUX : FARMER);

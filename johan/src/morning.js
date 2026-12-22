@@ -1,8 +1,7 @@
-import { daysToBraai, today, SUNDAY } from './days.js';
+import { daysToBraai } from './days.js';
 import { choresLeft } from './chores.js';
 import { getSetting } from './settings.js';
 import { isRaining } from './weather.js';
-import { hasFlag } from './state.js';
 
 // The game is a week long, Monday to Sunday (src/days.js). Each night passes
 // as an animation over the farm (src/night.js); then, up in the morning,
@@ -23,10 +22,6 @@ export function wakeThought() {
   } else if (braai === 0) {
     af.push('Vanaand is Derik se braai!');
     en.push("Tonight is Derek's braai!");
-  }
-  if (today() === SUNDAY && hasFlag('salt') && !hasFlag('saltBack')) {
-    af.push('Sondag! Vandag moet ek Marinel se soutpotjie by die kafee gaan teruggee.');
-    en.push("Sunday! Today I must take Marinel's salt pot back to the cafe.");
   }
   if (isRaining()) {
     af.push('Hoor net hoe reën dit buite! Sjoe, dit sous behoorlik. Nou ja, die plaas het die water nodig.');
