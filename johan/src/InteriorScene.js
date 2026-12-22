@@ -215,14 +215,6 @@ export default class InteriorScene extends Phaser.Scene {
     if (building === 'restaurant') setUpRestaurant(this);
     if (building === 'steffi') setUpSteffiHouse(this);
     if (building === 'church') setUpChurch(this);
-    // home for salt for Derik's braai (src/derik.js): the salt pot's empty
-    if (house && hasFlag('needSalt') && !hasFlag('salt') && !hasFlag('noSaltHome')) {
-      setFlag('noSaltHome');
-      this.time.delayedCall(800, async () => {
-        await this.think({ af: 'Kom ek kyk of daar sout is…', en: "Let me see if there's any salt…" });
-        if (this.sys.isActive()) this.think(line('noSalt'));
-      });
-    }
 
     this.game.events.emit('location', { name: room.name ?? BUILDINGS[building].name });
   }
@@ -258,10 +250,19 @@ export default class InteriorScene extends Phaser.Scene {
   }
 
   // The kitchen cupboard: bake the pie, once he's read the recipe and has an
-  // apple. Otherwise a hint, at the level set in the menu.
-  useCupboard() {
+  // apple. Otherwise a hint, at the level set in the menu. On Thursday, for
+  // salt for Derik's braai (src/derik.js), he looks in it: the salt pot's
+  // empty ('noSaltHome'), and only then does he know to ask Marinel.
+  async useCupboard() {
     this.player.face('left');
-    if (hasFlag('needSalt') && !hasFlag('salt')) this.think(line('noSalt'));
+    if (hasFlag('needSalt') && !hasFlag('salt')) {
+      if (!hasFlag('noSaltHome')) {
+        await this.think({ af: 'Kom ek kyk of daar sout in die kas is…', en: "Let me see if there's any salt in the cupboard…" });
+        if (!this.sys.isActive()) return;
+        setFlag('noSaltHome');
+      }
+      this.think(line('noSalt'));
+    }
     else if (!hasFlag('read')) this.think(line('cupboardNoRecipe'));
     else if (hasFlag('gavePie')) this.think({ af: 'Pieter het nou die tert.', en: 'Bob has the pie now.' });
     else if (hasFlag('baked')) this.think({ af: 'Ek het al klaar ’n tert gebak.', en: "I've already baked a pie." });

@@ -16,8 +16,9 @@ import { line } from './hints.js';
 // carries his steaming cup about ('coffee'): he can sit down at a table with
 // it, sipping, or look out of the window at the garden behind the cafe
 // (ViewScene 'garden'). Out of the door, it's finished ('coffeeDone'), and
-// at the beach he says how wide awake he is (BeachScene). On Thursday, with
-// no salt at home for Derik's braai ('needSalt', src/derik.js), he has a chat
+// at the beach he says how wide awake he is (BeachScene). On Thursday, once
+// he's found his own salt pot empty ('noSaltHome': he's looked in his
+// kitchen cupboard for Derik's braai, src/InteriorScene.js), he has a chat
 // with her and she lends him her salt pot ('salt').
 
 const SANNIE = { name: { af: 'Marinel', en: 'Marinel' }, color: '#2a7ab0' };
@@ -177,7 +178,7 @@ export async function atCounter(scene) {
   player.face('up');
   sannie.play('sannie-px-idle-down');
   lock(scene, true);
-  if (hasFlag('needSalt') && !hasFlag('salt')) {
+  if (hasFlag('noSaltHome') && !hasFlag('salt')) { // (once he's found his own salt pot empty)
     await converse(scene, cast(scene), [
       ['sannie', { af: 'Johan! Nog ’n koffie?', en: 'Jones! Another coffee?' }],
       ['jones', { af: 'Nee dankie, Marinel. Ek kom eintlik vir sout vra.', en: "No thanks, Marinel. I've actually come to ask for salt." }],

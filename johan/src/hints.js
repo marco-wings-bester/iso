@@ -184,8 +184,8 @@ const LINES = {
   // Derik has no salt for the chicken either
   needSalt: {
     none: null,
-    subtle: { af: 'Sout… daar is seker sout in my kombuis.', en: "Salt… there's bound to be salt in my kitchen." },
-    explicit: { af: 'Ek gaan kyk in my kombuis by die huis vir sout.', en: "I'll look in my kitchen at home for salt." },
+    subtle: { af: 'Sout… daar is seker sout in my kombuiskas.', en: "Salt… there's bound to be salt in my kitchen cupboard." },
+    explicit: { af: 'Ek gaan kyk in die kombuiskas by die huis vir sout.', en: "I'll look in the kitchen cupboard at home for salt." },
   },
   // home, and the salt pot's empty
   noSalt: {

@@ -79,7 +79,7 @@ meat: would Johan bring some? Back on the farm, tapping the hen house looks
 inside it (`src/views/coop.js`): hens on their nests and in the straw. To
 take two for the braai Johan needs a knife; it's on the workbench in the tool
 shed (from then on). With two chickens, back to Derik's: on a grill over the
-fire. Only, he hasn't any salt either. Johan's salt pot at home is empty;
+fire. Only, he hasn't any salt either. In the kitchen cupboard at home Johan finds his salt pot empty;
 Marinel at the cafe lends him hers, after a chat; back at Derik's, the
 chicken's salted. A little later it's done: they sit on the log behind the
 fire and eat, night falling as they talk, till Johan's off home to bed.
