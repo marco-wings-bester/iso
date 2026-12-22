@@ -6,7 +6,7 @@ Boer Johan: the map stands still and he walks about on it):
 - **The farmhouse**: the stone house with its green roof and stoep, the water
   can on the shelf and his crate. The stone path from the steps leads down.
 - **The farm gate**: his white bakkie by the wooden gate in the wire fence.
-- **The windmill**: the windmill, the water tank and the trough by the road.
+- **The windmill**: the windmill (its wheel turning slowly in the wind: `public/assets/windmill-rotor.png`, cut from the picture), the water tank and the trough by the road.
 - **The bridge**: the road crosses a stony stream on a wooden footbridge, past
   a signpost pointing right (to the chicken run), a gate, and a fence with a
   slanted brace post.

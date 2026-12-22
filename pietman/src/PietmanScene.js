@@ -142,6 +142,9 @@ const PLACES = {
       [130, 268, 36, 18], [192, 295, 30, 16], [165, 310, 22, 12], [30, 405, 35, 22], [20, 295, 25, 18],
       [490, 412, 30, 16], [540, 382, 25, 14], [700, 265, 22, 16],
     ],
+    // the windmill's wheel (public/assets/windmill-rotor.png, centred on
+    // its hub), turning in the wind; in front of him with the tower (fronts[0])
+    rotor: { x: 394, y: 358, front: 0 },
     fronts: [
       { poly: [[352, 316], [352, 402], [386, 402], [360, 528], [382, 538], [400, 478], [420, 538], [442, 530], [416, 402], [470, 402], [470, 316]], foot: [[360, 528], [440, 530]], key: 'dark' },
       { poly: [[438, 452], [438, 540], [394, 540], [394, 592], [470, 622], [560, 602], [556, 562], [512, 542], [508, 456], [474, 444]], foot: [[394, 590], [470, 620], [560, 600]] },
@@ -304,6 +307,7 @@ export default class PietmanScene extends Phaser.Scene {
     const base = `${import.meta.env.BASE_URL}assets/`;
     const v = `?v=${__BUILD_ID__}`;
     Object.values(PLACES).forEach(({ picture }) => this.load.image(`pietman-${picture}`, `${base}${picture}.jpg${v}`));
+    this.load.image('pietman-windmill-rotor', `${base}windmill-rotor.png${v}`);
   }
 
   // data: { place, from } coming along a road (from: the exit he arrives
@@ -364,6 +368,11 @@ export default class PietmanScene extends Phaser.Scene {
       const image = this.add.image(x0, y0, key).setOrigin(0).setDepth(base ?? 0);
       return { image, foot: foot ?? [[0, base], [MW, base]] };
     });
+    // the windmill's wheel: it starts slowly and works up to a lazy turn,
+    // faster and slower with the gusts (update)
+    this.rotor = place.rotor
+      ? { image: this.add.image(place.rotor.x, place.rotor.y, 'pietman-windmill-rotor'), front: this.fronts[place.rotor.front], spin: 0, t: 0 }
+      : null;
     // the whole picture, covering the screen, standing still (as in Boer Johan)
     const { width: W, height: H } = this.scale;
     const z = Math.max(W / MW, H / MH);
@@ -466,6 +475,15 @@ export default class PietmanScene extends Phaser.Scene {
     this.fronts.forEach(({ image, foot }) => {
       image.setDepth(player.y < footAt(foot, player.x) ? player.y + 1 : player.y - 1);
     });
+    const { rotor } = this;
+    if (rotor) {
+      const dt = Math.min(delta, 50) / 1000;
+      rotor.t += dt;
+      const wind = 40 + 14 * Math.sin(rotor.t * 0.35) + 6 * Math.sin(rotor.t * 1.1); // degrees a second
+      rotor.spin += (wind - rotor.spin) * Math.min(1, dt * 0.4); // (slowly up to speed)
+      rotor.image.angle += rotor.spin * dt;
+      rotor.image.setDepth(rotor.front.image.depth + 0.5);
+    }
     if (this.leaving) return;
     // at a road's end (once he's been off it a way): along it
     const name = Object.keys(this.ends).find((n) => {
