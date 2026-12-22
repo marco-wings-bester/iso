@@ -25,7 +25,9 @@ import { load, save, wearingShades } from './save.js';
 // (src/pietmanSprite.js).
 //
 // Tap a thing and he walks over and says what he thinks of it; tap the
-// front door and he goes inside (src/InsideScene.js), where Betty is.
+// front door and he goes inside (src/InsideScene.js), where Betty is; tap the
+// lavender and he sees it up close, with a koggelmander on the rock
+// (src/LavenderScene.js).
 // Where he is is kept (localStorage), so he comes back there.
 
 const FADE_MS = 250;
@@ -44,6 +46,9 @@ const VELD = [
 ];
 // The tree on the right: its trunk, and its crown in front of him behind it.
 const TREE = { block: [695, 548, 30, 16], front: { poly: [[605, 395], [605, 530], [720, 565], [720, 395]], base: 552, key: 'sand' } };
+// The lavender bushes [x, y, r] in every picture; each place adds its own
+// (`lavender`). Tapping one, he goes over for a closer look (LavenderScene).
+const LAVENDER = [[100, 545, 85], [250, 735, 62], [518, 877, 40], [28, 395, 38], [701, 254, 32]];
 // The gnarled tree on the hill, top right (windmill, bridge).
 const HILLTREE = {
   block: [612, 412, 20, 10],
@@ -57,6 +62,7 @@ const PLACES = {
   house: {
     name: { af: 'Die opstal', en: 'The farmhouse' },
     picture: 'house',
+    lavender: [[470, 568, 70], [472, 417, 30]],
     top: 0,
     home: { x: 195, y: 462 },
     blocks: [
@@ -78,12 +84,9 @@ const PLACES = {
       { x: 360, y: 110, r: 80, text: { af: 'Die dak. Teëls wat ek self opgesit het, in ’n warm Desember.', en: 'The roof. Tiles I put on myself, one hot December.' } },
       { x: 170, y: 250, r: 24, text: { af: 'Klipmure. Elke klip met die hand gepak, deur my oupagrootjie.', en: 'Stone walls. Every stone laid by hand, by my great-grandfather.' } },
       { x: 330, y: 800, r: 45, text: { af: 'Die klippaadjie. Betty wou ’n mooi paadjie hê, toe pak ek dit.', en: 'The stone path. Betty wanted a pretty path, so I laid it.' } },
-      { x: 60, y: 520, r: 45, text: { af: 'Laventel. Betty se trots — die bye is mal daaroor.', en: 'Lavender. Betty’s pride — the bees love it.' } },
       { x: 180, y: 680, r: 50, text: { af: 'Ghwarriebos. Die bokke vreet hom tot op die stam as ek nie oppas nie.', en: 'A guarri bush. The goats eat it down to the stem if I’m not careful.' } },
       { x: 600, y: 870, r: 70, text: { af: 'Spekboom. Hy groei sonder water, net soos ’n Karoo-boer.', en: 'Spekboom. It grows without water, just like a Karoo farmer.' } },
       { x: 660, y: 450, r: 55, text: { af: 'Die peperboom. Oupa het hom geplant die jaar toe ek gebore is.', en: 'The pepper tree. Grandpa planted it the year I was born.' } },
-      { x: 470, y: 570, r: 50, text: { af: 'Nog laventel. As die wind reg waai, ruik die hele werf daarna.', en: 'More lavender. When the wind is right, the whole yard smells of it.' } },
-      { x: 250, y: 750, r: 45, text: { af: 'Laventel, en ’n akkedis wat op die klip son bak.', en: 'Lavender, and a lizard sunbathing on the stone.' } },
       { x: 120, y: 1120, r: 60, text: { af: 'Karoobossies. Die skape se kos, en hulle lyk altyd dood. Maar hulle is nie.', en: 'Karoo bushes. The sheep’s food, and they always look dead. But they’re not.' } },
       { x: 560, y: 1150, r: 60, text: { af: 'Droë gras. Ons wag nou al drie maande vir reën.', en: 'Dry grass. We’ve been waiting three months for rain.' } },
     ],
@@ -91,6 +94,7 @@ const PLACES = {
   gate: {
     name: { af: 'Die plaashek', en: 'The farm gate' },
     picture: 'gate',
+    lavender: [[470, 568, 70]],
     top: 205,
     home: { x: 300, y: 520 },
     blocks: [
@@ -117,12 +121,9 @@ const PLACES = {
       { x: 640, y: 290, r: 40, text: { af: 'Die heining. Vyf drade, styf gespan. Ek het elke paal self ingeslaan.', en: 'The fence. Five wires, pulled tight. I hammered in every post myself.' } },
       { x: 360, y: 90, r: 120, text: { af: 'Die Karoo-koppies. Daar bo kry jy die beste uitsig oor die hele plaas.', en: 'The Karoo hills. Up there you get the best view over the whole farm.' } },
       { x: 330, y: 900, r: 50, text: { af: 'Die plaaspad. Sinkplaat, stof, en geen verkeer nie. Net soos ek hou.', en: 'The farm road. Corrugations, dust, and no traffic. Just how I like it.' } },
-      { x: 60, y: 520, r: 45, text: { af: 'Laventel. Betty se trots — die bye is mal daaroor.', en: 'Lavender. Betty’s pride — the bees love it.' } },
       { x: 180, y: 680, r: 50, text: { af: 'Ghwarriebos. Die bokke vreet hom tot op die stam as ek nie oppas nie.', en: 'A guarri bush. The goats eat it down to the stem if I’m not careful.' } },
       { x: 600, y: 870, r: 70, text: { af: 'Spekboom. Hy groei sonder water, net soos ’n Karoo-boer.', en: 'Spekboom. It grows without water, just like a Karoo farmer.' } },
       { x: 660, y: 450, r: 55, text: { af: 'Die peperboom. Oupa het hom geplant die jaar toe ek gebore is.', en: 'The pepper tree. Grandpa planted it the year I was born.' } },
-      { x: 470, y: 570, r: 50, text: { af: 'Nog laventel. As die wind reg waai, ruik die hele werf daarna.', en: 'More lavender. When the wind is right, the whole yard smells of it.' } },
-      { x: 250, y: 750, r: 45, text: { af: 'Laventel, en ’n akkedis wat op die klip son bak.', en: 'Lavender, and a lizard sunbathing on the stone.' } },
       { x: 120, y: 1120, r: 60, text: { af: 'Karoobossies. Die skape se kos, en hulle lyk altyd dood. Maar hulle is nie.', en: 'Karoo bushes. The sheep’s food, and they always look dead. But they’re not.' } },
       { x: 560, y: 1150, r: 60, text: { af: 'Droë gras. Ons wag nou al drie maande vir reën.', en: 'Dry grass. We’ve been waiting three months for rain.' } },
     ],
@@ -130,6 +131,7 @@ const PLACES = {
   windmill: {
     name: { af: 'Die windpomp', en: 'The windmill' },
     picture: 'windmill',
+    lavender: [[200, 280, 32], [492, 406, 28]],
     top: 205,
     home: { x: 300, y: 520 },
     blocks: [
@@ -167,12 +169,9 @@ const PLACES = {
       { x: 630, y: 350, r: 50, text: { af: 'Die kromboom op die bult. Die wind het hom so gebuig.', en: 'The crooked tree on the rise. The wind bent it like that.' } },
       { x: 520, y: 200, r: 40, text: { af: 'Die ou hek bo op die bult. Ek moet hom eendag regmaak.', en: 'The old gate up on the rise. I must fix it one day.' } },
       { x: 360, y: 90, r: 120, text: { af: 'Die Karoo-koppies. Daar bo kry jy die beste uitsig oor die hele plaas.', en: 'The Karoo hills. Up there you get the best view over the whole farm.' } },
-      { x: 60, y: 520, r: 45, text: { af: 'Laventel. Betty se trots — die bye is mal daaroor.', en: 'Lavender. Betty’s pride — the bees love it.' } },
       { x: 180, y: 680, r: 50, text: { af: 'Ghwarriebos. Die bokke vreet hom tot op die stam as ek nie oppas nie.', en: 'A guarri bush. The goats eat it down to the stem if I’m not careful.' } },
       { x: 600, y: 870, r: 70, text: { af: 'Spekboom. Hy groei sonder water, net soos ’n Karoo-boer.', en: 'Spekboom. It grows without water, just like a Karoo farmer.' } },
       { x: 660, y: 450, r: 55, text: { af: 'Die peperboom. Oupa het hom geplant die jaar toe ek gebore is.', en: 'The pepper tree. Grandpa planted it the year I was born.' } },
-      { x: 470, y: 570, r: 50, text: { af: 'Nog laventel. As die wind reg waai, ruik die hele werf daarna.', en: 'More lavender. When the wind is right, the whole yard smells of it.' } },
-      { x: 250, y: 750, r: 45, text: { af: 'Laventel, en ’n akkedis wat op die klip son bak.', en: 'Lavender, and a lizard sunbathing on the stone.' } },
       { x: 120, y: 1120, r: 60, text: { af: 'Karoobossies. Die skape se kos, en hulle lyk altyd dood. Maar hulle is nie.', en: 'Karoo bushes. The sheep’s food, and they always look dead. But they’re not.' } },
       { x: 560, y: 1150, r: 60, text: { af: 'Droë gras. Ons wag nou al drie maande vir reën.', en: 'Dry grass. We’ve been waiting three months for rain.' } },
     ],
@@ -180,6 +179,7 @@ const PLACES = {
   bridge: {
     name: { af: 'Die bruggie', en: 'The bridge' },
     picture: 'bridge',
+    lavender: [[366, 403, 70], [200, 280, 32], [492, 406, 28], [701, 1030, 30]],
     top: 205,
     home: { x: 320, y: 760 },
     blocks: [
@@ -216,15 +216,11 @@ const PLACES = {
       { x: 520, y: 345, r: 45, text: { af: 'Die stutpaal. Een draad is effens slap. Ek sal dit later styf trek.', en: 'The brace post. One wire is a bit slack. I’ll tighten it later.' } },
       { x: 90, y: 660, r: 55, text: { af: 'Die spruit loop! Helder water, koel en vars. Seldsaam in die Karoo.', en: 'The stream is running! Clear water, cool and fresh. Rare in the Karoo.' } },
       { x: 560, y: 520, r: 50, text: { af: 'Klippe in die spruit. Hier vang die kinders paddavisse in die somer.', en: 'Stones in the stream. The kids catch tadpoles here in summer.' } },
-      { x: 360, y: 420, r: 55, text: { af: '’n Groot bos laventel. Die bye hier maak die beste heuning.', en: 'A big bush of lavender. The bees here make the best honey.' } },
       { x: 630, y: 350, r: 50, text: { af: 'Die kromboom. Die tarentale slaap snags daarin.', en: 'The crooked tree. The guineafowl sleep in it at night.' } },
       { x: 360, y: 90, r: 120, text: { af: 'Die Karoo-koppies. Daar bo kry jy die beste uitsig oor die hele plaas.', en: 'The Karoo hills. Up there you get the best view over the whole farm.' } },
-      { x: 60, y: 520, r: 45, text: { af: 'Laventel. Betty se trots — die bye is mal daaroor.', en: 'Lavender. Betty’s pride — the bees love it.' } },
       { x: 180, y: 680, r: 50, text: { af: 'Ghwarriebos. Die bokke vreet hom tot op die stam as ek nie oppas nie.', en: 'A guarri bush. The goats eat it down to the stem if I’m not careful.' } },
       { x: 600, y: 870, r: 70, text: { af: 'Spekboom. Hy groei sonder water, net soos ’n Karoo-boer.', en: 'Spekboom. It grows without water, just like a Karoo farmer.' } },
       { x: 660, y: 450, r: 55, text: { af: 'Die peperboom. Oupa het hom geplant die jaar toe ek gebore is.', en: 'The pepper tree. Grandpa planted it the year I was born.' } },
-      { x: 470, y: 570, r: 50, text: { af: 'Nog laventel. As die wind reg waai, ruik die hele werf daarna.', en: 'More lavender. When the wind is right, the whole yard smells of it.' } },
-      { x: 250, y: 750, r: 45, text: { af: 'Laventel, en ’n akkedis wat op die klip son bak.', en: 'Lavender, and a lizard sunbathing on the stone.' } },
       { x: 120, y: 1120, r: 60, text: { af: 'Karoobossies. Die skape se kos, en hulle lyk altyd dood. Maar hulle is nie.', en: 'Karoo bushes. The sheep’s food, and they always look dead. But they’re not.' } },
       { x: 560, y: 1150, r: 60, text: { af: 'Droë gras. Ons wag nou al drie maande vir reën.', en: 'Dry grass. We’ve been waiting three months for rain.' } },
     ],
@@ -425,6 +421,21 @@ export default class PietmanScene extends Phaser.Scene {
           this.time.delayedCall(into === 'Inside' ? 700 : 1600, () => {
             this.cameras.main.fadeOut(FADE_MS);
             this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(into));
+          });
+        });
+        return;
+      }
+      const bush = !thing && [...LAVENDER, ...place.lavender].find(([bx, by, r]) => Math.hypot(bx - x, by - y) <= r);
+      if (bush) {
+        // over to it, and a closer look
+        const [bx, by, r] = bush;
+        this.player.walkTo(bx, by + r + 12, () => {
+          const { player } = this;
+          player.face(by < player.y - 20 ? 'up' : bx < player.x ? 'left' : 'right');
+          this.leaving = true;
+          this.time.delayedCall(350, () => {
+            this.cameras.main.fadeOut(FADE_MS);
+            this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Lavender', { place: placeKey, at: { x: player.x, y: player.y } }));
           });
         });
         return;
