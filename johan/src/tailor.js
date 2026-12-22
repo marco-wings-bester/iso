@@ -59,12 +59,12 @@ export function setUpTailor(scene) {
     look();
   });
   look();
-  // Sunday, coming in at his door: oh yes, the tuxedo (said nowhere else)
+  // Sunday, coming in at his door without the tuxedo: oh yes, the tuxedo
+  // (said nowhere else)
   if (today() === SUNDAY && hasFlag('tuxedo') && !hasFlag('tuxBack')) {
     scene.time.delayedCall(700, () => {
-      if (!scene.busy && !scene.thought) scene.think(hasFlag('tuxTaken')
-        ? { af: 'O ja, ek moet onthou om die tuxedo terug te gee.', en: 'Oh yes, I must remember to give the tuxedo back.' }
-        : { af: 'O ja, ek moet onthou om die tuxedo terug te gee… maar ek het dit nie by my nie.', en: "Oh yes, I must remember to give the tuxedo back… but I haven't got it with me." });
+      // (only if he's come without it: with it, he just gives it back)
+      if (!hasFlag('tuxTaken') && !scene.busy && !scene.thought) scene.think({ af: 'O ja, ek moet onthou om die tuxedo terug te gee.', en: 'Oh yes, I must remember to give the tuxedo back.' });
     });
   }
 }

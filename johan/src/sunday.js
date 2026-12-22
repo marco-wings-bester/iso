@@ -67,14 +67,13 @@ export async function returnSalt(scene, cast) {
   return true;
 }
 
-// Coming in at the cafe's door on Sunday: oh yes, the salt pot. (Nothing
-// more said about it, anywhere else.)
+// Coming in at the cafe's door on Sunday without the salt pot: oh yes, the
+// salt pot. (Nothing more said about it, anywhere else.)
 export function rememberSalt(scene) {
   if (!isSunday() || !hasFlag('salt') || hasFlag('saltBack')) return false;
   scene.time.delayedCall(700, () => {
-    if (!scene.busy && !scene.thought) scene.think(hasFlag('saltTaken')
-      ? { af: 'O ja, ek moet onthou om Marinel se soutpotjie terug te gee.', en: "Oh yes, I must remember to give Marinel her salt pot back." }
-      : { af: 'O ja, ek moet onthou om Marinel se soutpotjie terug te gee… maar ek het dit nie by my nie.', en: "Oh yes, I must remember to give Marinel her salt pot back… but I haven't got it with me." });
+    // (only if he's come without it: with it, he just gives it back)
+    if (!hasFlag('saltTaken') && !scene.busy && !scene.thought) scene.think({ af: 'O ja, ek moet onthou om Marinel se soutpotjie terug te gee.', en: "Oh yes, I must remember to give Marinel her salt pot back." });
   });
   return true;
 }
