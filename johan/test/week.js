@@ -273,9 +273,15 @@ window.playWeek = async function playWeek(opts) {
         const before = p.lines.length;
         await use('sleep');
         check(p.day() === 6 && p.lines.slice(before).some(l => /music|musiek/.test(l.text)), 'he can go to bed without the party');
-        await enter('barn');
-        await use('bike', () => p.place() === 'Game');
+        await to('Game');
+        const left = top().parkedBike; // (outside the house, since Tuesday; or else in the barn)
+        if (left) await tap(left.x, left.y, () => !top().parkedBike, 'on his bicycle');
+        else {
+          await enter('barn');
+          await use('bike', () => p.place() === 'Game');
+        }
         await to('Road');
+        check(top().player.texture === 'player-bike', 'he is not on his bicycle');
       }
       await until('the party at the fountain', () => p.place() === 'Town' && top().guests && top().busy, { again: () => { const s = top(); if (s.ends?.town) s.input.emit('pointerdown', { worldX: s.ends.town.x, worldY: s.ends.town.y, x: 0, y: 0 }); }, quiet: 200 });
       await until('everyone at the fountain', () => /Hiep|Hip/.test(top().thought?.text ?? ''));
