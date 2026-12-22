@@ -1,4 +1,4 @@
-import { getValue, setValue } from './state.js';
+import { getValue, setValue, hasFlag } from './state.js';
 
 // The days of the week: the story starts on a Monday, and each night Boer
 // Johan sleeps it's the next day (src/InteriorScene.js, src/night.js), till
@@ -28,6 +28,12 @@ export function dayName(n = today()) {
 export function nextDay() {
   setValue('day', today() + 1);
   window.dispatchEvent(new Event('farmwalk-day'));
+}
+
+// Is he in Faan's tuxedo (src/tailor.js)? For Saturday's date only: it's
+// folded away before bed, and on Sunday he's back in his farm clothes.
+export function inTuxedo() {
+  return hasFlag('tuxedo') && today() === SATURDAY;
 }
 
 // Derik's braai, the evening of the day after tomorrow from when he lent

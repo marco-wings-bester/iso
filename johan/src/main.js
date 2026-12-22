@@ -84,3 +84,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' });
   });
 }
+
+// The automatic playthrough (test/playthrough.mjs) gets hold of the game here.
+if (new URLSearchParams(window.location.search).has('playthrough')) {
+  import('./testHook.js').then(({ openToTests }) => openToTests(game));
+}

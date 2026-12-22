@@ -4,7 +4,7 @@ import { converse } from './dialog.js';
 import { createVillager, createCharacter } from './CharacterSprite.js';
 import { line } from './hints.js';
 import { dateReady } from './datePlan.js';
-import { today, SUNDAY } from './days.js';
+import { today, SUNDAY, inTuxedo } from './days.js';
 
 // Faan's tailor shop in town (ROOMS.tailor): suits to rent. On Saturday,
 // with his date with Steffi tonight ('datePlan', src/datePlan.js), Johan
@@ -14,7 +14,8 @@ import { today, SUNDAY } from './days.js';
 // src/views/coop.js) and the tomatoes from the vegetable garden
 // ('tomatoes', src/views/veg.js), Faan's pleased, and Johan changes into it
 // in the cubicle in the corner: from then on he's in his tuxedo ('tuxedo',
-// src/CharacterSprite.js).
+// src/CharacterSprite.js), his farm clothes packed for him to take home
+// (they're what he puts on again on Sunday, when the tuxedo goes back).
 
 const FAAN = {
   name: { af: 'Faan', en: 'Faan' }, color: '#3e6a4a',
@@ -129,6 +130,7 @@ export async function atFaan(scene) {
     await talk([
       ['faan', { af: 'Kyk net hoe lyk jy! Soos ’n filmster.', en: 'Just look at you! Like a film star.' }],
       ['jones', { af: 'Dankie, Faan! Steffi gaan haar oë nie glo nie.', en: "Thanks, Faan! Steffi won't believe her eyes." }],
+      ['faan', { af: 'En hier is jou plaasklere, mooi ingepak. Vat dit saam, dan bring jy môre net die tuxedo terug.', en: 'And here are your farm clothes, all packed up. Take them with you, then you only have to bring the tuxedo back tomorrow.' }],
     ]);
     await dateReady(scene);
   }
@@ -161,15 +163,15 @@ async function change(scene) {
 // The cubicle, when it's not time to change.
 export function atCubicle(scene) {
   scene.player.face('up');
-  scene.think(hasFlag('tuxedo')
-    ? { af: 'My oorpak kan maar hier wag tot môre.', en: 'My overalls can wait here till tomorrow.' }
+  scene.think(inTuxedo()
+    ? { af: 'Ek is klaar aangetrek, en my plaasklere is ingepak.', en: "I'm all dressed, and my farm clothes are packed." }
     : { af: '’n Paskamer.', en: 'A changing room.' });
 }
 
 // The suits on the rail, and the tuxedo on the dummy.
 export function atSuits(scene) {
   scene.player.face('up');
-  scene.think(hasFlag('tuxedo')
+  scene.think(inTuxedo()
     ? { af: 'Ek dink myne is die deftigste van almal.', en: 'I think mine is the smartest of them all.' }
     : { af: 'Pakke en baadjies… en ’n tuxedo. Baie deftig.', en: 'Suits and jackets… and a tuxedo. Very smart.' });
 }

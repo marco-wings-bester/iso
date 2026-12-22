@@ -121,6 +121,7 @@ export default class ViewScene extends Phaser.Scene {
     this.events.on('update', place);
     let gone = false;
     const caption = {
+      text: t(text), // (for the playthrough, test/)
       destroy: () => {
         if (gone) return;
         gone = true;
