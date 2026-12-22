@@ -94,7 +94,15 @@ join them, and talk about the fountain on the town square, which has
 stopped working (it's dry: `scripts/dry-fountain.py`); could Johan have a
 look at it?
 
-**Sunday**, the last day (`src/sunday.js`): Johan takes Marinel's salt pot
+**Bedtime**: before he gets into bed he goes to the table, quickly changes
+into his boxers and folds his clothes on it (on Saturday night the
+tuxedo); in the morning he's dressed again.
+
+**Sunday**, the last day (`src/sunday.js`): the salt pot (on his table since
+Thursday night) and the folded tuxedo are to pick up and take back, Marinel's
+to her at the cafe and the tuxedo to Faan. Nothing reminds him but walking in
+at their doors ("O ja, ek moet onthou…"); on Sunday he won't sleep till the
+tuxedo is back. Johan takes Marinel's salt pot
 back to the cafe, and she asks him and Steffi round for tea that afternoon
 at her house, the little light blue one beside Steffi's at the beach. He
 fetches Steffi from her door (she walks with him from then on), they have

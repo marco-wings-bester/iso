@@ -4,6 +4,7 @@ import { converse } from './dialog.js';
 import { createVillager, createCharacter } from './CharacterSprite.js';
 import { line } from './hints.js';
 import { dateReady } from './datePlan.js';
+import { today, SUNDAY } from './days.js';
 
 // Faan's tailor shop in town (ROOMS.tailor): suits to rent. On Saturday,
 // with his date with Steffi tonight ('datePlan', src/datePlan.js), Johan
@@ -58,6 +59,14 @@ export function setUpTailor(scene) {
     look();
   });
   look();
+  // Sunday, coming in at his door: oh yes, the tuxedo (said nowhere else)
+  if (today() === SUNDAY && hasFlag('tuxedo') && !hasFlag('tuxBack')) {
+    scene.time.delayedCall(700, () => {
+      if (!scene.busy && !scene.thought) scene.think(hasFlag('tuxTaken')
+        ? { af: 'O ja, ek moet onthou om die tuxedo terug te gee.', en: 'Oh yes, I must remember to give the tuxedo back.' }
+        : { af: 'O ja, ek moet onthou om die tuxedo terug te gee… maar ek het dit nie by my nie.', en: "Oh yes, I must remember to give the tuxedo back… but I haven't got it with me." });
+    });
+  }
 }
 
 // At the counter: talk to Faan.
@@ -65,7 +74,20 @@ export async function atFaan(scene) {
   scene.player.face('up');
   lock(scene, true);
   const talk = steps => converse(scene, cast(scene), steps);
-  if (hasFlag('tuxedo')) {
+  if (today() === SUNDAY && hasFlag('tuxedo')) {
+    // the tuxedo back, folded (picked up off his table at home: 'tuxTaken')
+    if (hasFlag('tuxBack')) await talk([['faan', { af: 'Dankie weer, Johan! Lekker Sondag.', en: 'Thanks again, Jones! Have a lovely Sunday.' }]]);
+    else if (!hasFlag('tuxTaken')) await talk([['faan', { af: 'Môre, Johan! Hoe was die aand?', en: 'Morning, Jones! How was the evening?' }], ['jones', { af: 'Wonderlik, dankie, Faan!', en: 'Wonderful, thanks, Faan!' }]]);
+    else {
+      await talk([
+        ['jones', { af: 'Môre, Faan! Hier is jou tuxedo terug, mooi opgevou.', en: "Morning, Faan! Here's your tuxedo back, neatly folded." }],
+        ['faan', { af: 'Dankie, Johan! En hoe was die aand met die mooi meisie?', en: 'Thank you, Jones! And how was the evening with the pretty girl?' }],
+        ['jones', { af: 'Die beste aand van my lewe!', en: 'The best evening of my life!' }],
+        ['faan', { af: 'Dit hoor ek graag. Die hoenders sê ook dankie… hulle lê al lekker by my vrou se hoenderhok.', en: "That's good to hear. The hens say thanks too… they've settled in nicely at my wife's hen house." }],
+        () => setFlag('tuxBack'),
+      ]);
+    }
+  } else if (hasFlag('tuxedo')) {
     await talk([['faan', { af: 'Jy lyk baie deftig, Johan! Geniet die aand.', en: 'You look very smart, Jones! Enjoy the evening.' }]]);
   } else if (!hasFlag('datePlan')) {
     await talk([

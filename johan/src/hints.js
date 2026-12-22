@@ -193,6 +193,13 @@ const LINES = {
     subtle: { af: 'Ag nee, my soutpot is leeg! By wie kan ek sout leen…?', en: 'Oh no, my salt pot is empty! Who could I borrow salt from…?' },
     explicit: { af: 'Ag nee, my soutpot is leeg! Marinel by die kafee by die strand sal seker vir my sout leen.', en: 'Oh no, my salt pot is empty! Marinel at the cafe by the beach will surely lend me some salt.' },
   },
+  // picking up Marinel's salt pot, and the folded tuxedo, off his table
+  saltTaken: {
+    none: { af: 'Marinel se soutpotjie.', en: "Marinel's salt pot." },
+  },
+  tuxTaken: {
+    none: { af: 'Die tuxedo, mooi opgevou.', en: 'The tuxedo, neatly folded.' },
+  },
   // Marinel's lent him her salt
   saltLent: {
     none: { af: 'Sout vir die hoender!', en: 'Salt for the chicken!' },
