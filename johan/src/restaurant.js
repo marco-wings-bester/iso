@@ -52,7 +52,7 @@ export function setUpRestaurant(scene) {
     const flame = scene.add.rectangle(cx, cy, 1, 2, 0xffc040).setOrigin(0).setDepth(200);
     scene.tweens.add({ targets: flame, alpha: 0.5, scaleY: 0.7, duration: 200 + Math.random() * 200, yoyo: true, repeat: -1 });
   });
-  if (scene.follower) scene.time.delayedCall(500, () => dinner(scene)); // (with Steffi, on their date)
+  if (scene.follower && hasFlag('withSteffi') && !hasFlag('dateDone')) scene.time.delayedCall(500, () => dinner(scene)); // (with Steffi, on their date)
 }
 
 const wait = (scene, ms) => new Promise(r => scene.time.delayedCall(ms, r));

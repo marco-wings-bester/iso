@@ -931,6 +931,40 @@ function wineTable(ctx, x, y) {
   obj(ctx, x + 9, y - 6, 4, 9, r => { r(1, 0, 2, 3, '#2a4a2a'); r(0, 3, 4, 6, '#3a1a2a'); r(0, 5, 4, 2, C.linen); });
 }
 
+// ── Marinel's house at the beach (src/sunday.js) ─────────────────────────
+
+// Her tea table: a lace cloth over it, a chair either side. 30×16.
+function teaTable(ctx, x, y) {
+  chair(ctx, x - 9, y + 2, false);
+  chair(ctx, x + 29, y + 2, true);
+  drop(ctx, x, y, 30, 16);
+  obj(ctx, x, y, 30, 16, r => {
+    r(1, 0, 28, 10, C.wood); r(0, 1, 30, 8, C.wood);
+    r(2, 0, 26, 9, C.linen); r(1, 1, 28, 7, C.linen);
+    for (let i = 2; i < 28; i += 2) r(i, 9, 1, 1, C.linen); // the lace edge
+    r(2, 8, 26, 1, C.linenDk);
+    r(3, 10, 2, 6, C.woodDk); r(25, 10, 2, 6, C.woodDk);
+  });
+}
+
+// A kitchen dresser with blue-and-white plates on its rack. 36×34.
+function plateDresser(ctx, x, y) {
+  drop(ctx, x, y, 36, 34);
+  obj(ctx, x, y, 36, 34, r => {
+    r(0, 0, 36, 34, C.wood);
+    r(0, 0, 36, 2, C.woodLt);
+    r(2, 3, 32, 14, C.woodDkr);
+    r(2, 10, 32, 1, C.wood);
+    for (let i = 0; i < 5; i++) {
+      r(3 + i * 6, 4, 5, 5, C.linen); r(4 + i * 6, 5, 3, 3, '#5a8ac8'); r(5 + i * 6, 6, 1, 1, C.linen);
+    }
+    for (let i = 0; i < 4; i++) { r(4 + i * 8, 12, 5, 4, C.linen); r(5 + i * 8, 13, 3, 1, '#5a8ac8'); }
+    r(0, 18, 36, 2, C.woodLt);
+    r(2, 21, 15, 11, C.woodDk); r(19, 21, 15, 11, C.woodDk);
+    r(15, 25, 1, 3, C.strawHi); r(20, 25, 1, 3, C.strawHi);
+  });
+}
+
 // ── The village church ───────────────────────────────────────────────────
 
 // A tall stained-glass window in a stone arch: blue, red, gold and green
@@ -1387,6 +1421,47 @@ export const ROOMS = {
       sofa(ctx, 8, 46);
       wineTable(ctx, 56, 82);
       surfboard(ctx, 127, 40);
+      plant(ctx, 122, 116);
+    },
+  },
+
+  // Marinel's little light blue house at the beach (src/sunday.js): on
+  // Sunday afternoon, tea and milk tart at her table with Steffi. Out of
+  // the door is back to the beach, at her front step.
+  marinel: {
+    w: 144, h: 140, wallH: 44,
+    name: { af: 'Marinel se huis', en: "Marinel's house" },
+    door: { x: 60, w: 24 },
+    exit: { to: 'Beach', data: { at: { x: 640, y: 1206 } } },
+    spots: {
+      marinelTable: { area: { x: 44, y: 66, w: 50, h: 26 }, stand: { x: 69, y: 102 } },
+      marinelDresser: { area: { x: 98, y: 8, w: 38, h: 36 }, stand: { x: 116, y: 56 } },
+      marinelWindow: { area: { x: 10, y: 6, w: 28, h: 26 }, stand: { x: 24, y: 54 } },
+    },
+    sannie: { x: 108, y: 88 },
+    tea: { x: 69, y: 72 }, // the middle of the table top
+    seats: {
+      johan: { x: 50, y: 85, face: 'right', via: [{ x: 50, y: 102 }] },
+      steffi: { x: 88, y: 85, face: 'left', via: [{ x: 88, y: 104 }] },
+    },
+    solid: [
+      { x: 46, y: 70, w: 46, h: 16 },  // the table and its chairs
+      { x: 98, y: 30, w: 38, h: 14 },  // the dresser
+      { x: 102, y: 82, w: 12, h: 8 },  // Marinel, by the table
+      { x: 122, y: 116, w: 14, h: 20 }, // plant
+    ],
+    draw(ctx) {
+      const { w, h, wallH } = this;
+      planks(ctx, 0, wallH, w, h - wallH, { base: '#d8c8a8', hi: '#e8dcc0', seam: '#a8987a', grain: '#c8b898' }, 53);
+      windowLight(ctx, 14, wallH, 20, 30);
+      rug(ctx, 40, 66, 58, 32);
+      doormat(ctx, this);
+      boardWall(ctx, w, wallH, ['#f8ecc8', '#f0e0b8', '#c8d8e0'], 17);
+      fill(ctx, 0, wallH - 3, w, 3, '#5a8ac8');
+      frame(ctx, this);
+      windowPane(ctx, 12, 8);
+      plateDresser(ctx, 99, 8);
+      teaTable(ctx, 54, 68);
       plant(ctx, 122, 116);
     },
   },

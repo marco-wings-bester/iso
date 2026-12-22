@@ -36,6 +36,14 @@ export function steffiDressed(scene, px = false) {
   return key;
 }
 
+// Her everyday clothes (as at the river), on Sunday (src/sunday.js): at the
+// maps' resolution, or crisp (`px`) indoors; returns its key.
+export function steffiCasual(scene, px = false) {
+  const key = px ? 'steffi-sun-px' : 'steffi-sun';
+  createVillager(scene, key, LOOK, px ? 1 : ART_PX);
+  return key;
+}
+
 const AT = { x: 586, y: 1482 };       // where she stands, in the water
 const BY_HER = { x: 632, y: 1474 };   // where Johan stands to talk to her
 const rand = (a, b) => a + Math.random() * (b - a);

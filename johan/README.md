@@ -94,6 +94,15 @@ join them, and talk about the fountain on the town square, which has
 stopped working (it's dry: `scripts/dry-fountain.py`); could Johan have a
 look at it?
 
+**Sunday**, the last day (`src/sunday.js`): Johan takes Marinel's salt pot
+back to the cafe, and she asks him and Steffi round for tea that afternoon
+at her house, the little light blue one beside Steffi's at the beach. He
+fetches Steffi from her door (she walks with him from then on), they have
+tea and milk tart at Marinel's (`ROOMS.marinel`), and Steffi comes along to
+his oupa's grave in the churchyard. There they say goodbye, she walks home,
+and only then is Johan tired: to bed, and the week is done. (His tuxedo was
+for Saturday: on Sunday he's in his farm clothes again.)
+
 **Wednesday** there's farm work before bed (`src/chores.js`; the morning
 screen and the menu list it, ticked off as it's done). Plough the land: in
 the tractor the keys are gone again, the engine silent; they're on the

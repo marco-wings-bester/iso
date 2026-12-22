@@ -4,6 +4,7 @@ import { hasFlag, setFlag, clearFlag } from './state.js';
 import { bike } from './bike.js';
 import { converse } from './dialog.js';
 import { createVillager } from './CharacterSprite.js';
+import { returnSalt } from './sunday.js';
 import { obj } from './pixelArt.js';
 import { line } from './hints.js';
 
@@ -178,6 +179,10 @@ export async function atCounter(scene) {
   player.face('up');
   sannie.play('sannie-px-idle-down');
   lock(scene, true);
+  if (await returnSalt(scene, cast(scene))) { // Sunday: her salt pot back (src/sunday.js)
+    lock(scene, false);
+    return;
+  }
   if (hasFlag('noSaltHome') && !hasFlag('salt')) { // (once he's found his own salt pot empty)
     await converse(scene, cast(scene), [
       ['sannie', { af: 'Johan! Nog ’n koffie?', en: 'Jones! Another coffee?' }],
