@@ -1485,7 +1485,7 @@ export const ROOMS = {
     w: 144, h: 140, wallH: 44,
     name: { af: 'Marinel se huis', en: "Marinel's house" },
     door: { x: 60, w: 24 },
-    exit: { to: 'Beach', data: { at: { x: 640, y: 1206 } } },
+    exit: { to: 'Beach', data: { at: { x: 700, y: 1212 } } }, // (the foot of her garden path: her doorstep's off the road, and he couldn't walk away from it)
     spots: {
       marinelTable: { area: { x: 44, y: 66, w: 50, h: 26 }, stand: { x: 69, y: 102 } },
       marinelDresser: { area: { x: 98, y: 8, w: 38, h: 36 }, stand: { x: 116, y: 56 } },
