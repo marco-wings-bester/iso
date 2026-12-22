@@ -76,7 +76,8 @@ export default class BeachScene extends MapScene {
 
   // Tapping someone: Johan walks over to them (the nearest he can get), and
   // they notice him; Derik, fishing, talks to him (src/derik.js). Tapping the
-  // cafe: in he goes.
+  // cafe: in he goes (but not on Thursday evening, after Derik's braai: it's
+// shut by then).
   tapThing(x, y) {
     const v = this.villagers.find(o => o.contains(x, y));
     const house = !v && beachHouseAt(x, y); // a house along the road: up to its door, and a knock (src/beachDoors.js)
@@ -86,7 +87,13 @@ export default class BeachScene extends MapScene {
     }
     if (!v) {
       if (!CAFE.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)) return false;
-      this.player.walkTo(CAFE_STEPS.x, CAFE_STEPS.y, () => this.enterCafe());
+      this.player.walkTo(CAFE_STEPS.x, CAFE_STEPS.y, () => {
+        // Thursday evening, home from Derik's braai: the cafe's shut for the night
+        if (today() === THURSDAY && isEvening()) {
+          this.player.face('up');
+          think(this, this.player.sprite, { af: 'Die kafee is al toe vir die aand. Tyd om huis toe te gaan.', en: "The cafe's closed for the night. Time to head home." });
+        } else this.enterCafe();
+      });
       return true;
     }
     if (v.id === 'derik') {
