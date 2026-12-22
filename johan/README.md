@@ -66,7 +66,7 @@ sleep when he's tired: after eating the pie, after Tuesday's good long bike
 ride (coffee wakes him up again), or once the day's story is done. Then the room goes dark, and the night passes
 over the farm as a pixel-art animation (`src/night.js`): the sun setting in
 gold and pink, dusk, stars and the moon going down behind the hills (a
-shooting star, the farmhouse's windows lit), first light and the sun coming
+shooting star, the farmhouse dark: he's asleep), first light and the sun coming
 up; the day at the top changes with the dawn. He's up in the early light,
 thinking of what the day holds (`src/morning.js`). So: Monday he bakes and eats the pie and sleeps; Tuesday Bob comes by,
 and so on. Derik's braai is the evening of the day after tomorrow from when
