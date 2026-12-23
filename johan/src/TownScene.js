@@ -11,7 +11,7 @@ import { townHouseAt } from './townDoors.js';
 import { visit } from './doors.js';
 import { isEvening } from './evening.js';
 import { eveningTown, atGuitarist } from './townEvening.js';
-import { setUpParty, atParty } from './party.js';
+import { setUpParty } from './party.js';
 
 // The town (assets/town.jpg), down the road from the crossroads: houses
 // round a square with a fountain, a cafe and a restaurant, the paths
@@ -79,7 +79,6 @@ export default class TownScene extends MapScene {
 
   // Tapping the fountain: over to it, a look round it, and his thoughts.
   tapThing(x, y) {
-    if (atParty(this, x, y)) return true; // (src/party.js)
     if (onPatch(x, y) && atPatch(this)) return true; // the wet patch (src/fountainFix.js)
     if (this.guitarist?.contains(x, y)) {
       atGuitarist(this);

@@ -18,7 +18,7 @@ import { isEvening } from './evening.js';
 // src/CharacterSprite.js), his farm clothes packed for him to take home
 // (they're what he puts on again on Sunday, when the tuxedo goes back).
 
-const FAAN = {
+export const FAAN = { // (at the fountain on Sunday too: src/party.js)
   name: { af: 'Faan', en: 'Faan' }, color: '#3e6a4a',
   look: {
     hair: 'short',

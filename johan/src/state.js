@@ -49,7 +49,7 @@
 // home ('walkHome') → goodnight at her door ('dateDone'; he's 'tired').
 // Sunday: Marinel's salt pot back ('saltTaken', 'saltBack') and Faan's tuxedo
 // ('tuxTaken', 'tuxBack'), tea with Steffi ('teaSteffi', 'teaDone'), his oupa's
-// grave ('graveDone'), the party at the fountain ('sundayDone'; he's 'tired').
+// grave ('graveDone'), the party at the fountain ('sundayDone': the end).
 // Numbers kept with them: `day`, the day of the week (0 = Monday, the day
 // the story starts; one on each night he sleeps: src/days.js), and
 // `loanDay`, the day Derik lent him the R15 (his braai is two days later);

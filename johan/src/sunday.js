@@ -23,7 +23,7 @@ import { park } from './bike.js';
 // churchyard (src/ChurchScene.js, after the look at the headstone) they
 // have a quiet word as the evening falls ('graveDone'), and hear music from
 // the town: a party for him at the fountain (src/party.js: 'sundayDone').
-// After it Johan, at last, is tired: home to bed, and the week is done.
+// He and Steffi dance there, and the week is done.
 
 export const SANNIE = { name: { af: 'Marinel', en: 'Marinel' }, color: '#2a7ab0' };
 export const STEFFI = { name: { af: 'Steffi', en: 'Steffi' }, color: '#c04a7a' };
@@ -86,10 +86,6 @@ export async function steffiOnSunday(scene, house) {
   if (!isSunday()) return undefined;
   const { door, rect } = house;
   const who = scene.player.sprite;
-  if (hasFlag('sundayDone')) {
-    await think(scene, who, { af: 'Steffi is nog by die fontein, aan die dans. Môre sien ek haar weer.', en: "Steffi's still at the fountain, dancing. I'll see her again tomorrow." });
-    return null;
-  }
   if (hasFlag('teaSteffi')) {
     await think(scene, who, { af: 'Steffi is mos saam met my. Marinel se huis is die liggeblou een hier langsaan.', en: "Steffi's with me. Marinel's house is the light blue one next door." });
     return null;
@@ -253,7 +249,7 @@ export function lookAtMarinels(scene, what) {
 // (src/ChurchScene.js, back from the look at the headstone) Steffi beside
 // him: a quiet word, the evening falling round them; then music, from the town.
 export async function atGraveTogether(scene) {
-  if (!isSunday() || !hasFlag('teaDone') || hasFlag('graveDone') || hasFlag('sundayDone') || !scene.follower) return;
+  if (!isSunday() || !hasFlag('teaDone') || hasFlag('graveDone') || !scene.follower) return;
   const { player, follower } = scene;
   const steffi = follower.sprite;
   await scene.talk(async () => {

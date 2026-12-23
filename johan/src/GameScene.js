@@ -17,6 +17,7 @@ import { asset } from './asset.js';
 import { UI } from './screen.js';
 import { isEvening, dusk } from './evening.js';
 import { followMe } from './follower.js';
+import { theEnd } from './party.js';
 import { isRaining, rain, umbrella, sleepyInRain } from './weather.js';
 
 const SPAWN = { x: 387, y: 1265 }; // farm gate, image px
@@ -100,6 +101,9 @@ export default class GameScene extends Phaser.Scene {
     fit();
     this.scale.on('resize', fit);
     this.events.once('shutdown', () => this.scale.off('resize', fit));
+
+    // Closed after Sunday's dance, before a new week was begun, and opened again.
+    if (hasFlag('sundayDone')) theEnd(this);
 
     // Tap to walk; tapping a building walks to its door; tapping a well, the
     // pond or a tractor walks there and shows what he sees; tapping right at

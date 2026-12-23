@@ -5,7 +5,7 @@ import { steffiDressed, steffiCasual } from './steffi.js';
 // Steffi on their date: from her front door ('withSteffi', src/steffiHouse.js)
 // till dinner's done ('dateDone', src/restaurant.js); and on Sunday, from her
 // door to tea at Marinel's, on to his oupa's grave and to the party at the
-// fountain ('teaSteffi' till 'sundayDone', src/sunday.js, src/party.js), in
+// fountain, the end of the week ('teaSteffi', src/sunday.js, src/party.js), in
 // her everyday clothes; she walks with Johan
 // wherever he goes, a step or two behind him, along the way he went. In every
 // place (the maps, the farm, inside): `scene.follower`, or null.
@@ -15,7 +15,7 @@ const GAP = 15; // how far behind him she keeps (his own sprite px)
 export function followMe(scene) {
   scene.follower = null;
   const date = hasFlag('withSteffi') && !hasFlag('dateDone');
-  const sunday = hasFlag('teaSteffi') && !hasFlag('sundayDone');
+  const sunday = hasFlag('teaSteffi');
   if (!date && !sunday) return null;
   const { player } = scene;
   const ps = player.sprite;

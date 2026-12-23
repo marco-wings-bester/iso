@@ -2,12 +2,13 @@ import { FRAME_H, FEET_Y } from './constants.js';
 import { hasFlag, setFlag } from './state.js';
 import { today, SUNDAY } from './days.js';
 import { converse } from './dialog.js';
-import { think } from './bubble.js';
 import { createVillager, createBob, createSarah } from './CharacterSprite.js';
 import { BEACH_VILLAGERS } from './villagers.js';
 import { ABRAM } from './derikHouse.js';
+import { FAAN } from './tailor.js';
+import { lastNight } from './night.js';
 import { SANNIE, SANNIE_LOOK, STEFFI } from './sunday.js';
-import { steffiCasual, hearts } from './steffi.js';
+import { hearts } from './steffi.js';
 import { jones, wait } from './doors.js';
 import { bike, park, showParked, SPEED } from './bike.js';
 
@@ -19,9 +20,11 @@ import { bike, park, showParked, SPEED } from './bike.js';
 // (src/townEvening.js). Abraham knows now who found the town its water, all
 // those years ago; Wiesie has a word about Tuesday (whether he owned up:
 // 'toldSarah'; and whether her fence is mended: 'fenceFixed', src/fence.js);
-// Johan and Steffi dance; and tomorrow he's going gold panning with her.
-// Then he's tired ('sundayDone'), and off home to bed; the party goes on
-// without him.
+// Faan asks after his tuxedo, if Johan hasn't brought it back yet; and
+// tomorrow he's going gold panning with Steffi. Then the two of them dance,
+// and that's the end of the week, and of the game ('sundayDone', `theEnd`):
+// it goes dark while they're still dancing, and under the stars the week is
+// done (src/night.js).
 
 export const isParty = () => today() === SUNDAY && hasFlag('graveDone');
 
@@ -32,6 +35,7 @@ const lientjie = BEACH_VILLAGERS.find(v => v.id === 'lientjie');
 const GUESTS = {
   abraham: { at: { x: 632, y: 1436 }, face: 'right', name: ABRAM.name, color: ABRAM.color, look: ABRAM.look },
   derik: { at: { x: 582, y: 1472 }, face: 'right', name: derik.name, color: '#3a6a98', look: derik.look },
+  faan: { at: { x: 532, y: 1444 }, face: 'right', ...FAAN },
   marinel: { at: { x: 912, y: 1424 }, face: 'left', ...SANNIE, look: SANNIE_LOOK },
   wiesie: { at: { x: 968, y: 1452 }, face: 'left', name: { af: 'Wiesie', en: 'Louise' }, color: '#b0408a', key: 'sarah' },
   pieter: { at: { x: 1022, y: 1470 }, face: 'left', name: { af: 'Pieter', en: 'Bob' }, color: '#447a34', key: 'bob' },
@@ -42,7 +46,7 @@ const STEFFI_AT = { x: 806, y: 1504 };
 const ABOVE_NIGHT = 5e4 + 2;
 
 // Everyone in their places, the lanterns strung up over the square; and,
-// coming in with Steffi the first time, what they've come for.
+// coming in with Steffi, what they've come for.
 export function setUpParty(scene) {
   if (!isParty()) return;
   const k = scene.map.scale;
@@ -60,8 +64,7 @@ export function setUpParty(scene) {
   warmLight(scene);
   lanterns(scene);
   milkTart(scene);
-  if (hasFlag('sundayDone')) steffiDances(scene);
-  else scene.time.delayedCall(500, () => welcome(scene));
+  scene.time.delayedCall(500, () => welcome(scene));
 }
 
 // Lientjie, jumping about in the fountain.
@@ -142,22 +145,6 @@ function milkTart(scene) {
   g.setPosition(at.x - 20, at.y - 34);
 }
 
-// Steffi, still dancing by the fountain, once he's said goodnight.
-function steffiDances(scene) {
-  const key = steffiCasual(scene);
-  const { x, y } = STEFFI_AT;
-  const s = scene.add.sprite(x, y, key).setOrigin(0.5, FEET_Y / FRAME_H).setScale(scene.map.scale).setDepth(y).play(`${key}-idle-right`);
-  sway(scene, s, key);
-}
-
-function sway(scene, sprite, key) {
-  const dirs = ['right', 'down', 'left', 'down'];
-  let i = 0;
-  const step = scene.time.addEvent({ delay: 480, loop: true, callback: () => { i += 1; sprite.play(`${key}-idle-${dirs[i % 4]}`); } });
-  const move = scene.tweens.add({ targets: sprite, x: sprite.x + 14, duration: 480, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  return () => { step.remove(); move.remove(); };
-}
-
 async function welcome(scene) {
   const { player, follower, guests } = scene;
   if (!follower) return;
@@ -198,26 +185,46 @@ async function welcome(scene) {
       () => player.face('up'),
       ['lientjie', { af: 'Oom Johan! Kyk, oom Johan! Ek’s papnat!', en: "Uncle Jones! Look, Uncle Jones! I'm soaking wet!" }],
       ['jones', { af: 'Ek sien so, Lientjie! Daarvoor is hy mos daar.', en: "So I see, Lily! That's what it's there for." }],
+      ...tuxedo(player),
       () => wait(scene, 500),
-      () => { player.face('right'); follower.face('left'); },
-      ['steffi', { af: 'Hulle speel ons liedjie, Johan. Dans jy?', en: "They're playing our song, Jones. Do you dance?" }],
-      ['jones', { af: 'Soos ’n koei op ’n ysbaan. Kom!', en: 'Like a cow on an ice rink. Come on!' }],
-      () => dance(scene, steffi, follower.key),
       () => { player.face('right'); follower.face('left'); },
       ['steffi', { af: 'Môre gaan ek weer rivier toe. Kom saam, dan leer ek jou goud pan.', en: "I'm going back to the river tomorrow. Come along, and I'll teach you to pan for gold." }],
       ['jones', { af: 'Graag. Maar ek dink ek het klaar gekry waarna ek gesoek het.', en: "I'd love to. But I think I've already found what I was looking for." }],
       () => { hearts(scene, steffi); hearts(scene, player.sprite); },
       () => wait(scene, 900),
-      ['steffi', { af: 'Tot môre, Johan.', en: 'Till tomorrow, Jones.' }],
+      ['steffi', { af: 'Hulle speel ons liedjie, Johan. Dans jy?', en: "They're playing our song, Jones. Do you dance?" }],
+      ['jones', { af: 'Soos ’n koei op ’n ysbaan. Kom!', en: 'Like a cow on an ice rink. Come on!' }],
     ]);
     setFlag('sundayDone');
-    setFlag('tired');
-    // she stays for another dance
-    scene.follower = null;
-    sway(scene, steffi, follower.key);
-    player.face('down');
-    await think(scene, player.sprite, { af: 'Wat ’n week… Ek raak nou nogals moeg. Tyd om huis toe te gaan en te gaan slaap.', en: "What a week… I'm getting rather tired now. Time to go home to bed." });
+    await dance(scene, steffi, follower.key);
+    theEnd(scene);
   });
+}
+
+// The tuxedo, if Faan hasn't got it back: Johan has it with him ('tuxTaken'),
+// or it's still on his table at home.
+function tuxedo(player) {
+  if (hasFlag('tuxBack')) return [];
+  return [
+    () => player.face('left'),
+    ['faan', { af: 'En my tuxedo, Johan?', en: 'And my tuxedo, Jones?' }],
+    ...(hasFlag('tuxTaken') ? [
+      ['jones', { af: 'Hier is hy, Faan, mooi opgevou. Baie dankie!', en: 'Here it is, Faan, neatly folded. Thank you so much!' }],
+      () => setFlag('tuxBack'),
+    ] : [
+      ['jones', { af: 'O ja! Hy lê nog opgevou by die huis. Môreoggend eerste ding, Faan!', en: "Oh yes! It's still folded up at home. First thing tomorrow morning, Faan!" }],
+      ['faan', { af: 'Toe maar, vanaand dans ons eers.', en: 'Never mind, tonight we dance.' }],
+    ]),
+  ];
+}
+
+// The end of the week, and of the game: under the stars, and then a new week
+// (main.js). (Also if the game's closed meanwhile, and opened again:
+// GameScene.)
+export async function theEnd(scene) {
+  scene.leaving = true; // nothing moves meanwhile
+  await lastNight(scene.textures.get('map').getSourceImage()); // (the farm: GameScene's)
+  window.dispatchEvent(new Event('farmwalk-newgame'));
 }
 
 // Off his bike, if he's come on it: it stays where he is.
@@ -243,7 +250,8 @@ async function cheer(scene) {
   await wait(scene, 1500);
 }
 
-// The two of them, turning about each other to the music.
+// The two of them, turning about each other to the music, and the evening
+// going dark round them as they do.
 async function dance(scene, steffi, key) {
   const { player } = scene;
   const j = player.sprite;
@@ -251,8 +259,9 @@ async function dance(scene, steffi, key) {
   const turn = { a: Math.PI };
   const facing = a => ['right', 'down', 'left', 'up'][((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4];
   const beat = scene.time.addEvent({ delay: 900, loop: true, callback: () => hearts(scene, Math.random() < 0.5 ? j : steffi) });
+  scene.time.delayedCall(6200, () => scene.cameras.main.fadeOut(2600));
   await new Promise(r => scene.tweens.add({
-    targets: turn, a: Math.PI * 5, duration: 6000, ease: 'Sine.easeInOut', onComplete: r,
+    targets: turn, a: Math.PI * 7, duration: 9000, ease: 'Sine.easeInOut', onComplete: r,
     onUpdate: () => {
       const { a } = turn;
       const bob = Math.abs(Math.sin(a * 3)) * 5;
@@ -263,24 +272,4 @@ async function dance(scene, steffi, key) {
     },
   }));
   beat.remove();
-  Object.assign(player, { x: JOHAN.x, y: JOHAN.y });
-  j.setPosition(JOHAN.x, JOHAN.y).setDepth(JOHAN.y);
-  steffi.setPosition(STEFFI_AT.x, STEFFI_AT.y).setDepth(STEFFI_AT.y);
-}
-
-// Tapping one of them, after: a wave.
-export function atParty(scene, x, y) {
-  const g = scene.guests && Object.entries(scene.guests).find(([, o]) => o.sprite.getBounds().contains(x, y));
-  if (!g) return false;
-  const [id, { sprite, name, color }] = g;
-  const WORDS = {
-    derik: { af: 'Lekker slaap, Johan! Môre byt die visse, ek voel dit.', en: 'Sleep well, Jones! The fish will bite tomorrow, I can feel it.' },
-    abraham: { af: 'Nag, Johan! Die dorp is trots op jou.', en: 'Goodnight, Jones! The town is proud of you.' },
-    marinel: { af: 'Nag, Johan! Jou plek by die venster is altyd oop.', en: 'Goodnight, Jones! Your seat at the window is always free.' },
-    wiesie: { af: 'Nag, Johan!', en: 'Goodnight, Jones!' },
-    pieter: { af: 'Is daar nog melktert?', en: 'Is there any milk tart left?' },
-    lientjie: { af: 'Nog net vyf minute, asseblief!', en: 'Just five more minutes, please!' },
-  };
-  scene.talk(() => converse(scene, { who: { sprite, name, color } }, [['who', WORDS[id]]]));
-  return true;
 }
