@@ -121,8 +121,7 @@ tuxedo); in the morning he's dressed again.
 **Sunday**, the last day (`src/sunday.js`): the salt pot (on his table since
 Thursday night) and the folded tuxedo are to pick up and take back, Marinel's
 to her at the cafe and the tuxedo to Faan. Nothing reminds him but walking in
-at their doors ("O ja, ek moet onthou…"); on Sunday he won't sleep till the
-tuxedo is back. Johan takes Marinel's salt pot
+at their doors ("O ja, ek moet onthou…"). Johan takes Marinel's salt pot
 back to the cafe, and she asks him and Steffi round for tea that afternoon
 at her house, the little light blue one beside Steffi's at the beach. He
 fetches Steffi from her door (she walks with him from then on), they have
@@ -131,10 +130,11 @@ his oupa's grave in the churchyard. As they stand there the evening falls, and
 there's music from the town: everyone's at the fountain, for him
 (`src/party.js`). Derik, Abraham, Marinel with the rest of the milk tart, Bob
 and Louise (what she says depends on whether Johan owned up on Monday, and on
-whether her fence is mended) and Lily in the water. He and Steffi dance, and
-tomorrow she'll teach him to pan for gold. Only then is Johan tired: to bed,
-and the week is done. (His tuxedo was
-for Saturday: on Sunday he's in his farm clothes again.)
+whether her fence is mended), Lily in the water, and Faan (who asks after his
+tuxedo if it isn't back yet). Tomorrow Steffi will teach him to pan for gold;
+and then they dance, and that's the end: it goes dark while they're still
+dancing, and under the stars the week is done. (His tuxedo was for Saturday:
+on Sunday he's in his farm clothes again.)
 
 **Wednesday** there's farm work before bed (`src/chores.js`; the morning
 screen and the menu list it, ticked off as it's done). Plough the land: in

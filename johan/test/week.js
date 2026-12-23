@@ -245,11 +245,21 @@ window.playWeek = async function playWeek(opts) {
     async function sunday() {
       await enter('house');
       await use('saltPot', 'saltTaken');
-      await use('tux', 'tuxTaken');
+      // (the tuxedo back to Faan first thing; or he forgets, and Faan asks him
+      // about it at the party)
+      if (opts.told) await use('tux', 'tuxTaken');
       await cafe();
       await use('counter', 'saltBack');
-      await to('Beach');
       const heard = p.lines.length;
+      if (opts.told) {
+        await to('Town');
+        await door('tailor', ...TAILOR);
+        await use('faan', 'tuxBack');
+        await use('suits');
+        await use('cubicle');
+        never(/myne is die deftigste|mine is the smartest|oorpak kan maar hier|overalls can wait/, 'he talks as if he is in the tuxedo', heard);
+      }
+      await to('Beach');
       await tap(...DERIK_FISHING);
       never(/aangetrek|dressed/, 'Derik talks as if he is in the tuxedo', heard);
       await tap(...STEFFI, () => has('teaSteffi'), 'Steffi comes along');
@@ -291,26 +301,26 @@ window.playWeek = async function playWeek(opts) {
       await until('the dance', () => !top().thought);
       await linger(150);
       await pic('sunday-dance');
-      await until('the end of the party', () => has('sundayDone'));
-      await settle();
-      const { x, y } = top().guests.marinel.sprite;
-      const said = p.lines.length;
-      await tap(x, y - 30);
-      check(p.lines.slice(said).some(l => /venster|window/.test(l.text)), 'Marinel has nothing to say after the party');
-      check(!/Totsiens|Bye/.test(p.lines.at(-2)?.text), 'Steffi just says goodbye');
-      await settle();
-      await to('Town');
-      await door('tailor', ...TAILOR);
-      await use('faan', 'tuxBack');
-      await use('suits');
-      await use('cubicle');
-      never(/myne is die deftigste|mine is the smartest|oorpak kan maar hier|overalls can wait/, 'he talks as if he is in the tuxedo', heard);
-      await sleep();
+      check(has('sundayDone') && top().busy, 'the dance is not the last of it');
+      check(p.lines.slice(heard).some(l => /my tuxedo/.test(l.text)) === !opts.told, 'Faan and his tuxedo, at the party');
+      const spoken = p.lines.length;
       const hurry = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n' }));
       await until('the end of the week', () => document.querySelector('.week-done button'), { again: hurry, quiet: 200, seconds: 60 });
+      check(p.place() === 'Town' && p.lines.length === spoken, 'something comes between the dance and the end');
       await pic('the-end');
       document.querySelector('.week-done button').click();
-      await until('a new week', () => p.day() === 0 && !has('key') && p.place() === 'Game', { seconds: 30 });
+      const newWeek = () => until('a new week', () => p.day() === 0 && !has('sundayDone') && p.place() === 'Game', { seconds: 30 });
+      await newWeek();
+      if (!opts.told) {
+        // the game closed at the end, and opened again: it's still the end
+        state.startDay(6);
+        ['graveDone', 'sundayDone'].forEach(f => state.setFlag(f));
+        await until('the last night to clear away', () => !document.querySelector('#night'));
+        top().scene.start('Game', { fresh: true });
+        await until('the end again', () => document.querySelector('.week-done button'), { again: hurry, quiet: 200, seconds: 60 });
+        document.querySelector('.week-done button').click();
+        await newWeek();
+      }
     },
   ];
   async function enterLocked() {

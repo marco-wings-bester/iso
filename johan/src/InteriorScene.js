@@ -9,7 +9,7 @@ import { UI } from './screen.js';
 import { hasFlag, setFlag, clearFlag } from './state.js';
 import { nextDay, today, inTuxedo, SUNDAY } from './days.js';
 import { wakeThought } from './morning.js';
-import { night, lastNight } from './night.js';
+import { night } from './night.js';
 import { choresLeft, notYet } from './chores.js';
 import { seatBob } from './bob.js';
 import { bakePie, eatHalf } from './baking.js';
@@ -322,8 +322,7 @@ export default class InteriorScene extends Phaser.Scene {
     if (this.mustHideBob()) this.think(line('notNow'));
     else if (choresLeft()) this.think(notYet()); // the day's farm work first (src/chores.js)
     else if (toolsLeft()) this.think(line('packTools')); // (Friday: src/derikHouse.js)
-    else if (today() === SUNDAY && hasFlag('graveDone') && !hasFlag('sundayDone')) this.think({ af: 'Nog nie… Ek hoor musiek van die dorp se kant af!', en: 'Not yet… I can hear music from over in town!' });
-    else if (hasFlag('tired') && today() === SUNDAY && !hasFlag('tuxBack')) this.think({ af: 'Ek is moeg… maar ek voel ek het iets vergeet.', en: "I'm tired… but I feel I've forgotten something." });
+    else if (today() === SUNDAY && hasFlag('graveDone')) this.think({ af: 'Nog nie… Ek hoor musiek van die dorp se kant af!', en: 'Not yet… I can hear music from over in town!' });
     else if (hasFlag('tired')) this.sleep();
     else if (hasFlag('wired')) this.think(line('wideAwake'));
     else this.think(line('bedEarly'));
@@ -501,8 +500,8 @@ export default class InteriorScene extends Phaser.Scene {
 
   // The night goes by over the farm, sunset to sunrise (src/night.js; the new
   // day comes with the dawn); then he's up beside the bed in the early light,
-  // rested (and, the night after the pie, Bob's at the gate). Sunday night
-  // is the end of the week, and of the game.
+  // rested (and, the night after the pie, Bob's at the gate). (No bed on
+  // Sunday: the game ends at the party, src/party.js.)
   async nightPasses() {
     const { player } = this;
     const cam = this.cameras.main;
@@ -512,12 +511,6 @@ export default class InteriorScene extends Phaser.Scene {
       cam.once('camerafadeoutcomplete', r);
     });
     const map = this.textures.get('map').getSourceImage(); // the farm (GameScene's)
-    if (today() === SUNDAY) {
-      // the end of the week, and of the game: then a new week (main.js)
-      await lastNight(map);
-      window.dispatchEvent(new Event('farmwalk-newgame'));
-      return;
-    }
     if (hasFlag('ate')) setFlag('slept');
     clearFlag('tired');
     clearFlag('wired');

@@ -11,7 +11,8 @@ import { t } from './i18n.js';
 //
 //   night(map, onDawn)  the whole night; `onDawn()` as the sun comes up (the
 //                       new day: the badge at the top changes then)
-//   lastNight(map)      Sunday night: to the stars, and the week is done
+//   lastNight(map)      Sunday night, after the dance (src/party.js): the
+//                       stars, and the week is done
 
 const DURATION = 12000; // ms, sunset to morning
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16 - 0.5);
@@ -82,7 +83,7 @@ function farmImage(map) {
   return c;
 }
 
-function start(map, { onDawn, end = 1 }) {
+function start(map, { onDawn, from = 0, end = 1 }) {
   const W = Math.max(120, Math.round(window.innerWidth / 2));
   const H = Math.max(160, Math.round(window.innerHeight / 2));
   const canvas = Object.assign(document.createElement('canvas'), { id: 'night', width: W, height: H });
@@ -116,7 +117,7 @@ function start(map, { onDawn, end = 1 }) {
   const sky = ctx.createImageData(W, horizon + 40);
 
   let t0 = performance.now();
-  let progress = 0;
+  let progress = from;
   let last = t0;
   let speed = 1;
   let dawned = false;
@@ -297,7 +298,7 @@ export async function night(map, onDawn) {
 // came of it; resolves
 // when "Start a new week" is tapped.
 export async function lastNight(map) {
-  const n = start(map, { end: 0.42 });
+  const n = start(map, { from: 0.28, end: 0.42 }); // (dark already)
   await n.done;
   const div = (className, text = '') => Object.assign(document.createElement('div'), { className, textContent: text });
   const words = div('week-done');
