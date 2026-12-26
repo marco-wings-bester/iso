@@ -27,7 +27,7 @@ const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
 const inAppBrowser = /FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|Twitter|TikTok/i.test(navigator.userAgent)
   || (isIOS && !/Safari\//.test(navigator.userAgent));
 const iosOtherBrowser = isIOS && /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent); // Chrome, Firefox, Edge
-const ICON = `${import.meta.env.BASE_URL}icons/icon-192.png`;
+const ICON = `${import.meta.env.BASE_URL}icons/pietman-192.png`;
 const GAME_URL = `${location.origin}${import.meta.env.BASE_URL}`;
 const share = () => ({
   title: 'Boer Pietman',

@@ -50,6 +50,8 @@ code, the way Boer Johan's people are (`src/pietmanSprite.js`).
   `WalkGrid.js`), speech bubbles, settings and updates.
 - `public/`: the pictures (`assets/`), the icons and the install file
   (`manifest.webmanifest`).
+- `scripts/`: the app icon: Pietman (`icon-pietman.svg`) in front of the farm,
+  made into `public/icons/` by `node pietman/scripts/make-icons.mjs`.
 
 From the repository's top folder: `npm run dev:pietman` to play it locally;
 `npm run build` builds it into `dist/pietman/`, published at
