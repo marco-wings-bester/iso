@@ -211,6 +211,11 @@ Open the GitHub Pages site (deployed from the default branch, `claude/phaser-cha
 - **iPhone/iPad (Safari):** Share → *Add to Home Screen*
 - **Desktop (Chrome/Edge):** click the install icon in the address bar
 
+The icon, Johan with the barn behind him, is made by `scripts/make-icons.py`
+(the barn cut out of the farm's map, Johan drawn in his sprite's colours). Give
+the files a new name when the picture changes: that's how an installed app
+notices.
+
 ## Develop
 
 From the repository's top folder (this game lives in `johan/`; Boer Pietman,
