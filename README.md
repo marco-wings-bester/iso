@@ -25,6 +25,12 @@ each game's service worker, offline cache and saved data (localStorage) go by
 its own names. Neither game's address is inside the other's, so a phone
 installs them as two apps.
 
+`house/` is not a game: a 3D house to walk through, at
+https://marco-wings-bester.github.io/iso/house/. It arrives finished (one page
+with everything inside it, made in Blender) and the build only copies it, so
+there is nothing to edit here: a new version replaces the whole folder. It
+installs as an app of its own too, with its own service worker and cache.
+
 `site/` is the site's top (`/iso/`), where Boer Johan used to be: its page
 sends the old address on to `johan/` (Johan's install file keeps the old
 app's id, so an app installed from there updates to the new address), and
