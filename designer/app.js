@@ -49,6 +49,7 @@ try { const m = JSON.parse(localStorage.getItem(KEY)); for (const [id, d] of Obj
 if (window.START && !Object.keys(shelf).length && take(START.id, START)) cur = START.id;
 function begin() { const last = Object.entries(shelf).sort((a, b) => b[1].at.localeCompare(a[1].at))[0]; if (!shelf[cur]) cur = last ? last[0] : null; if (cur) S = whole(shelf[cur].design); title(); setTab(picks || 'rooms') }
 begin();
+window.Phone?.arrive();
 const use = n => window.claude?.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 use('downloads').then(d => down = d);
 function arrived() { if ($('busy').dataset.w) { delete $('busy').dataset.w; $('busy').textContent = 'Building your house'; $('busy').hidden = true } }

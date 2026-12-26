@@ -38,7 +38,10 @@ scripts, no bundler: `core.js` the plan and its rules, `edit.js` the drawing,
 designs and their PDF, `phone.js` installing, updates and backups, `start.js`
 the first design. `designer/build.mjs` (part of `npm run build`) copies it to
 the site and numbers the version. Designs are kept on the phone
-(localStorage, `house-designer`).
+(localStorage, `house-designer`). A design gets in from
+outside as a backup file, through the phone's Share menu (`share_target`), or
+as a link: `/iso/designer/#d=` and then the backup's JSON, deflate-raw and
+base64url. The part after `#` never leaves the phone.
 
 `site/` is the site's top (`/iso/`), where Boer Johan used to be: its page
 sends the old address on to `johan/` (Johan's install file keeps the old
