@@ -8,7 +8,7 @@
 const PREFIX = 'boer-johan-';
 const CACHE = `${PREFIX}__BUILD_ID__`;
 const PICTURES = ['map.png', 'crossroads.jpg', 'seaside.jpg', 'seaside-sprites.png', 'seaside-overhead.png', 'town.jpg', 'derik.jpg', 'derik-sprites.png', 'fountain-water.png', 'river.jpg'];
-const PRECACHE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', ...PICTURES.map(p => `assets/${p}?v=__BUILD_ID__`)];
+const PRECACHE = ['./', 'index.html', 'manifest.webmanifest', 'icons/johan-192.png', ...PICTURES.map(p => `assets/${p}?v=__BUILD_ID__`)];
 
 self.addEventListener('install', (event) => {
   // ('reload': from the server itself, not a copy the browser kept from
