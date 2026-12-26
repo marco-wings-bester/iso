@@ -31,6 +31,15 @@ with everything inside it, made in Blender) and the build only copies it, so
 there is nothing to edit here: a new version replaces the whole folder. It
 installs as an app of its own too, with its own service worker and cache.
 
+`designer/` is the House designer, an app to draw a house in layers and walk
+through it in 3D, at https://marco-wings-bester.github.io/iso/designer/. Plain
+scripts, no bundler: `core.js` the plan and its rules, `edit.js` the drawing,
+`mesh.js`, `bake.js` and `view.js` the 3D house and its light, `app.js` the
+designs and their PDF, `phone.js` installing, updates and backups, `start.js`
+the first design. `designer/build.mjs` (part of `npm run build`) copies it to
+the site and numbers the version. Designs are kept on the phone
+(localStorage, `house-designer`).
+
 `site/` is the site's top (`/iso/`), where Boer Johan used to be: its page
 sends the old address on to `johan/` (Johan's install file keeps the old
 app's id, so an app installed from there updates to the new address), and
