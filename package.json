@@ -5,7 +5,7 @@
     "dev": "vite johan",
     "dev:johan": "vite johan",
     "dev:pietman": "vite pietman",
-    "build": "rm -rf dist && vite build johan && vite build pietman && cp site/* dist/ && cp -r house dist/",
+    "build": "rm -rf dist && vite build johan && vite build pietman && cp site/* dist/ && cp -r house dist/ && node designer/build.mjs",
     "preview": "vite preview --outDir dist",
     "test": "npm run build && node johan/test/playthrough.mjs"
   },
